@@ -20,7 +20,7 @@ claude.ai 밖에서 브라우저로 쓰는 Deal Desk입니다. 계산·판정·�
    | `MODEL_COMPLEX` | 선택. 기본 `claude-opus-5-5` (제안서 생성에 사용) |
    | `MAX_TOKENS` | 선택. 기본 16000 |
    | `MODEL_RESEARCH` | 선택. 기본 `claude-opus-5-5` (IP 리서치) |
-   | `RESEARCH_MAX_SEARCHES` | 선택. 리서치 1회당 최대 검색 수, 기본 12 |
+   | `RESEARCH_MAX_SEARCHES` | 선택. 리서치 1회당 최대 검색 수 (기본: 관심 시장 없으면 12, 있으면 25) |
 4. 배포된 주소에서 **제안서 생성** 섹션의 '접속 비밀번호'에 `APP_PASSWORD` 값을 입력.
 
 ## IP 리서치
