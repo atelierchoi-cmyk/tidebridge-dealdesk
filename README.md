@@ -6,6 +6,8 @@ claude.ai 밖에서 브라우저로 쓰는 Deal Desk입니다. 계산·판정·�
 - `index.html` — 앱 전체 (계산 엔진 포함)
 - `api/generate.js` — Vercel Edge Function, 제안서 생성 (Anthropic API 스트리밍)
 - `api/research.js` — Vercel Edge Function, IP 리서치 (Anthropic API 웹 검색 도구)
+- `api/db.js` — Vercel Edge Function, 데이터 API (Supabase)
+- `supabase/schema.sql` — DB 테이블 정의
 - `package.json`
 
 ## Vercel 배포 (약 10분)
@@ -22,6 +24,19 @@ claude.ai 밖에서 브라우저로 쓰는 Deal Desk입니다. 계산·판정·�
    | `MODEL_RESEARCH` | 선택. 기본 `claude-opus-5-5` (IP 리서치) |
    | `RESEARCH_MAX_SEARCHES` | 선택. 리서치 1회당 최대 검색 수 (기본: 관심 시장 없으면 12, 있으면 25) |
 4. 배포된 주소에서 **제안서 생성** 섹션의 '접속 비밀번호'에 `APP_PASSWORD` 값을 입력.
+
+## 데이터베이스 (Supabase)
+IP·리서치·공연 이력·우리 실적·프로젝트를 팀이 같이 쓰려면 Supabase를 연결합니다. 연결 전에는 각자 브라우저에 저장됩니다.
+1. [supabase.com](https://supabase.com)에서 새 프로젝트 생성 (무료 플랜 가능, 리전은 Northeast Asia (Seoul) 권장).
+2. 대시보드 **SQL Editor**에 `supabase/schema.sql` 내용을 붙여넣고 **Run**.
+3. **Project Settings → API**에서 Project URL과 `service_role` 키를 복사해 Vercel 환경변수에 추가 후 Redeploy:
+   | 이름 | 값 |
+   | --- | --- |
+   | `SUPABASE_URL` | Project URL |
+   | `SUPABASE_SERVICE_ROLE_KEY` | service_role 키 (절대 공개 금지 — 서버 함수에서만 사용) |
+4. 사이트에서 접속 비밀번호를 넣으면 상단 상태가 "웹 DB(Supabase) 연결됨"으로 바뀝니다.
+
+테이블에는 RLS가 켜져 있고 정책이 없어서 브라우저용 anon 키로는 접근할 수 없습니다. 모든 읽기·쓰기는 `/api/db`가 비밀번호 확인 후 처리합니다.
 
 ## IP 리서치
 - 아티스트 이름을 넣으면 웹 검색으로 기본 정보·공식 비즈니스 연락처·최근 공연 이력(공연장 수용·관객·매출·출처·근거 등급)을 모읍니다.
