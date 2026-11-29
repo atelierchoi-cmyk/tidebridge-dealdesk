@@ -232,6 +232,44 @@ const TB = (() => {
     return out;
   }
 
-  return { run, SCEN, KYC, RED, revenue, cityPnL, bep, mgCeiling, guaranteeCost, netToArtist, sellable, irrMonthly };
+
+  // Rights-acquisition estimate from venue capacity (no sales data → sell-through assumptions)
+  // a: {sellablePct, stC, stB, stU, deductPct, costPct, buyerMarginPct, tbMarginPct, whtPct}
+  // row: {city, cap, atp, fx, stKnown(optional 0-1)}
+  const EST_DEFAULT = { sellablePct: 90, stC: 60, stB: 75, stU: 90, deductPct: 15, costPct: 50, buyerMarginPct: 10, tbMarginPct: 15, whtPct: 0 };
+  function estimateRow(r, a) {
+    const sell = n(r.cap) * n(a.sellablePct) / 100;
+    const known = r.stKnown != null && isFinite(r.stKnown) && r.stKnown > 0;
+    const st = known ? { c: r.stKnown * 0.85, b: r.stKnown, u: Math.min(1, r.stKnown * 1.1) } : { c: n(a.stC) / 100, b: n(a.stB) / 100, u: n(a.stU) / 100 };
+    const out = { sellable: sell, stKnown: known };
+    for (const k of ['c', 'b', 'u']) {
+      const tickets = sell * Math.min(1, st[k]);
+      const gbor = tickets * n(r.atp);
+      const nbor = gbor * (1 - n(a.deductPct) / 100);
+      const mgGross = Math.max(0, nbor * (1 - n(a.costPct) / 100 - n(a.buyerMarginPct) / 100));
+      out[k] = { st: st[k], tickets, gbor, nbor, mgGross, mgNet: mgGross * (1 - n(a.whtPct) / 100), mgKRW: mgGross * n(r.fx) };
+    }
+    return out;
+  }
+  function estimate(rows, a) {
+    a = Object.assign({}, EST_DEFAULT, a || {});
+    const res = (rows || []).map(r => ({ row: r, e: estimateRow(r, a) }));
+    const tot = {};
+    for (const k of ['c', 'b', 'u']) {
+      const collect = sum(res, x => x.e[k].mgGross * n(x.row.fx));
+      tot[k] = { tickets: sum(res, x => x.e[k].tickets), collectKRW: collect, acquireKRW: collect * (1 - n(a.tbMarginPct) / 100) };
+    }
+    // sensitivity: acquisition (KRW) by cost ratio
+    const grid = [n(a.costPct) - 10, n(a.costPct), n(a.costPct) + 10].map(cp => {
+      const b = Object.assign({}, a, { costPct: cp });
+      const r2 = (rows || []).map(r => ({ row: r, e: estimateRow(r, b) }));
+      const o = { costPct: cp };
+      for (const k of ['c', 'b', 'u']) o[k] = sum(r2, x => x.e[k].mgGross * n(x.row.fx)) * (1 - n(a.tbMarginPct) / 100);
+      return o;
+    });
+    return { a, rows: res, tot, grid };
+  }
+
+  return { estimate, EST_DEFAULT, run, SCEN, KYC, RED, revenue, cityPnL, bep, mgCeiling, guaranteeCost, netToArtist, sellable, irrMonthly };
 })();
 if (typeof module !== 'undefined') module.exports = TB;

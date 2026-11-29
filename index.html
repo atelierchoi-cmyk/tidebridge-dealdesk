@@ -169,6 +169,14 @@ td input,td select{min-height:36px;padding:5px 8px;font-size:15px}
     </div>
     <p class="note" id="ipState"></p>
     <div id="ipOut"></div>
+    <div id="estBox" style="margin-top:18px;border-top:2px solid var(--line);padding-top:14px">
+      <h2 style="font-size:20px">예상 캐파시티 · 판권 매입 추정</h2>
+      <p class="note">리서치로 찾은 공연장 수용에 판매 가능 비율과 판매율 가정을 곱해 예상 판매석을 내고, 티켓 평균가(ATP)와 비용률 가정으로 도시별 지급 가능 MG와 Tide Bridge의 권장 매입가를 계산합니다. 모든 가정은 [A]이며 바꿀 수 있습니다. 실제 견적이 생기면 아래 '도시 P&L로 보내기' 후 상세 비용으로 교체하세요.</p>
+      <div class="grid" id="estA"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="btn sm pri" id="bEstBuild">리서치로 추정 표 만들기</button><button class="btn sm" id="bEstAdd">행 추가</button><button class="btn sm" id="bEstSend">도시 P&L로 보내기</button></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>포함</th><th>도시</th><th>공연장</th><th class="num">수용</th><th class="num">ATP</th><th>통화</th><th class="num">환율→KRW</th><th>근거</th><th></th></tr></thead><tbody id="estRows"></tbody></table></div>
+      <div id="estOut"></div>
+    </div>
   </section>
 
   <section class="sec" id="s-cities">
@@ -493,7 +501,45 @@ const TB = (() => {
     return out;
   }
 
-  return { run, SCEN, KYC, RED, revenue, cityPnL, bep, mgCeiling, guaranteeCost, netToArtist, sellable, irrMonthly };
+
+  // Rights-acquisition estimate from venue capacity (no sales data → sell-through assumptions)
+  // a: {sellablePct, stC, stB, stU, deductPct, costPct, buyerMarginPct, tbMarginPct, whtPct}
+  // row: {city, cap, atp, fx, stKnown(optional 0-1)}
+  const EST_DEFAULT = { sellablePct: 90, stC: 60, stB: 75, stU: 90, deductPct: 15, costPct: 50, buyerMarginPct: 10, tbMarginPct: 15, whtPct: 0 };
+  function estimateRow(r, a) {
+    const sell = n(r.cap) * n(a.sellablePct) / 100;
+    const known = r.stKnown != null && isFinite(r.stKnown) && r.stKnown > 0;
+    const st = known ? { c: r.stKnown * 0.85, b: r.stKnown, u: Math.min(1, r.stKnown * 1.1) } : { c: n(a.stC) / 100, b: n(a.stB) / 100, u: n(a.stU) / 100 };
+    const out = { sellable: sell, stKnown: known };
+    for (const k of ['c', 'b', 'u']) {
+      const tickets = sell * Math.min(1, st[k]);
+      const gbor = tickets * n(r.atp);
+      const nbor = gbor * (1 - n(a.deductPct) / 100);
+      const mgGross = Math.max(0, nbor * (1 - n(a.costPct) / 100 - n(a.buyerMarginPct) / 100));
+      out[k] = { st: st[k], tickets, gbor, nbor, mgGross, mgNet: mgGross * (1 - n(a.whtPct) / 100), mgKRW: mgGross * n(r.fx) };
+    }
+    return out;
+  }
+  function estimate(rows, a) {
+    a = Object.assign({}, EST_DEFAULT, a || {});
+    const res = (rows || []).map(r => ({ row: r, e: estimateRow(r, a) }));
+    const tot = {};
+    for (const k of ['c', 'b', 'u']) {
+      const collect = sum(res, x => x.e[k].mgGross * n(x.row.fx));
+      tot[k] = { tickets: sum(res, x => x.e[k].tickets), collectKRW: collect, acquireKRW: collect * (1 - n(a.tbMarginPct) / 100) };
+    }
+    // sensitivity: acquisition (KRW) by cost ratio
+    const grid = [n(a.costPct) - 10, n(a.costPct), n(a.costPct) + 10].map(cp => {
+      const b = Object.assign({}, a, { costPct: cp });
+      const r2 = (rows || []).map(r => ({ row: r, e: estimateRow(r, b) }));
+      const o = { costPct: cp };
+      for (const k of ['c', 'b', 'u']) o[k] = sum(r2, x => x.e[k].mgGross * n(x.row.fx)) * (1 - n(a.tbMarginPct) / 100);
+      return o;
+    });
+    return { a, rows: res, tot, grid };
+  }
+
+  return { estimate, EST_DEFAULT, run, SCEN, KYC, RED, revenue, cityPnL, bep, mgCeiling, guaranteeCost, netToArtist, sellable, irrMonthly };
 })();
 if (typeof module !== 'undefined') module.exports = TB;
 
@@ -585,7 +631,7 @@ function renderAll(){if(!P)return;$('#sampleNote').hidden=!P.sample;
   $$('#modeBar button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===P.mode)));$('#modeHelp').textContent=MODEHELP[P.mode];
   $('#s-acq').hidden=P.mode!=='B';$('#navAcq').hidden=P.mode!=='B';
   const showTerms=P.mode==='A'||(P.mode==='B'&&P.cities.some(c=>c.route==='resale'));$('#s-terms').hidden=!showTerms;$('#navTerms').hidden=!showTerms;
-  bindAll();renderProjSel();renderCities();renderTerms();renderScen();renderSrc();renderGates();renderHistory();renderGenCards();renderOut();renderIp();recompute();}
+  bindAll();renderProjSel();renderCities();renderTerms();renderScen();renderSrc();renderGates();renderHistory();renderGenCards();renderOut();renderIp();renderEstInputs();recompute();}
 $('#modeBar').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.mode=b.dataset.mode;renderAll();markDirty();};
 
 function tagSel(k,v){return`<select data-k="${k}" aria-label="근거 태그">${['V','Q','A','U'].map(t=>`<option${t===v?' selected':''}>${t}</option>`).join('')}</select>`;}
@@ -693,7 +739,7 @@ function recompute(){if(!P)return;R=analyze();const{r,v,why}=R;const b=r.scen.ba
   const mx=Math.max(1,...vals.map(Math.abs));
   $('#scenRows').innerHTML=keys.map((k,i)=>{const x=vals[i];const w=Math.abs(x)/mx*50;return`<div class="r"><span>${esc(r.scen[k].sc.label)}</span><div class="track"><i style="left:${x<0?50-w:50}%;width:${w}%;background:${x<0?'var(--pink)':'var(--ink)'}"></i><span class="zero" style="left:50%"></span></div><span class="val ${x<0?'neg':''}">${krw(x)}</span></div>`;}).join('')
    +(P.mode==='A'?'<p class="note" style="margin:4px 0 0">A 모드: 프로모터 측 손익(원화 환산)</p>':'');
-  drawCash();renderCashTable();renderRes();}
+  drawCash();renderCashTable();renderRes();if(P.estimate)renderEstOut();}
 
 const cashSvg=$('#cashSvg');
 function drawCash(){if(!R)return;const A=P.mode==='A';$('#cashFig').hidden=A;$('#aBreak').hidden=!A;$('#fig2T').textContent=A?'오퍼 개런티 → 아티스트 순수령 (기본, 현지통화)':'월별 누적 현금 (기본 시나리오, 금융비용 전)';
@@ -750,7 +796,7 @@ function summary(){const r=R.r;const out={project:{name:P.name,artist:P.artist,m
   acquisition:P.mode==='B'?P.acq:undefined,
   scenarios:Object.fromEntries(Object.entries(r.scen).map(([k,s])=>[s.sc.label,{definition:{occFactor:s.sc.occFactor,priceFactor:s.sc.priceFactor,fxFactor:s.sc.fxFactor,overrunPct:s.sc.overrunPct},profitPreFinancingKRW:Math.round(s.tourProfitPreFin),interestKRW:Math.round(s.interest),profitPreTaxKRW:Math.round(s.profitPreTax),peakFundingKRW:Math.round(s.cf.peakFunding),
     investor:{principalKRW:Math.round(s.inv.principal),distributionsKRW:Math.round(s.inv.distributions),moic:s.inv.moic&&+s.inv.moic.toFixed(2),irrAnnualPct:s.inv.irrAnnual==null?null:+(s.inv.irrAnnual*100).toFixed(1),months:s.inv.months,shortProjectIrrIsReferenceOnly:s.inv.shortProject}}])),
-  research:P.research?{query:P.research.query,date:P.research.date,profile:P.research.profile,regions:regionRows(P.research.shows||[]).map(x=>({region:x.r,shows:x.n,maxCapacity:x.max,medianCapacity:x.med,avgSellThrough:x.st==null?null:+(x.st*100).toFixed(1),last:x.last,bestGrade:x.grade})),shows:(P.research.shows||[]).slice(0,40),matchedName:P.research.matchedName,comparablesNote:'comparables are OTHER artists, not this act',comparables:(P.research.comparables||[]).slice(0,20),candidateVenues:(P.research.candidateVenues||[]).slice(0,20)}:undefined,investorTerms:P.investor,timeline:P.timeline,offerTerms:P.mode==='A'?P.terms:undefined,sources:P.sources};
+  research:P.research?{query:P.research.query,date:P.research.date,profile:P.research.profile,regions:regionRows(P.research.shows||[]).map(x=>({region:x.r,shows:x.n,maxCapacity:x.max,medianCapacity:x.med,avgSellThrough:x.st==null?null:+(x.st*100).toFixed(1),last:x.last,bestGrade:x.grade})),shows:(P.research.shows||[]).slice(0,40),matchedName:P.research.matchedName,comparablesNote:'comparables are OTHER artists, not this act',comparables:(P.research.comparables||[]).slice(0,20),candidateVenues:(P.research.candidateVenues||[]).slice(0,20)}:undefined,acquisitionEstimate:P.estimate&&P.estimate.rows.length?(()=>{const rows=P.estimate.rows.filter(r=>r.on!==false&&num(r.cap)>0);const e=TB.estimate(rows.map(r=>({city:r.city,cap:num(r.cap),atp:num(r.atp),fx:num(r.fx),stKnown:r.stKnown})),P.estimate.a);return{assumptions:e.a,note:'all sell-through/ATP/cost ratios are assumptions [A] unless tagged',rows:rows.map((r,i)=>({city:r.city,venue:r.venue,capacity:r.cap,atp:r.atp,atpTag:r.atpTag,currency:r.currency,expectedTicketsBase:Math.round(e.rows[i].e.b.tickets),mgConservativeKRW:Math.round(e.rows[i].e.c.mgKRW),mgBaseKRW:Math.round(e.rows[i].e.b.mgKRW)})),recommendedAcquisitionKRW:{conservative:Math.round(e.tot.c.acquireKRW),base:Math.round(e.tot.b.acquireKRW),upside:Math.round(e.tot.u.acquireKRW)}};})():undefined,investorTerms:P.investor,timeline:P.timeline,offerTerms:P.mode==='A'?P.terms:undefined,sources:P.sources};
   return JSON.stringify(out);}
 const RULES=`You write for Tide Bridge (Korean live-IP agency). Hard rules:
 - Use ONLY the numbers and facts in DATA. Never invent attendance, quotes, rates, contacts, artist facts or market facts. Missing → write "[U] 미확인" (Korean docs) or "[TBC]" (English docs).
@@ -921,6 +967,46 @@ async function research(){const q=$('#ipQ').value.trim();if(!q){toast('아티스
  }catch(e){$('#ipState').textContent=e&&e.name==='AbortError'?'중지했습니다.':e&&e.code==='bad_password'?'접속 비밀번호를 먼저 입력하세요 (제안서 생성 섹션).':'리서치 실패: '+String((e&&e.message)||'').slice(0,200);}
  finally{clearInterval(tick);b.disabled=false;st.hidden=true;}}
 $('#bIp').onclick=research;
+
+// ---------- capacity & acquisition estimate ----------
+const EA=[['sellablePct','판매 가능 비율 % (킬·홀드·초대 제외)'],['stC','판매율 % 보수 (판매 실적 없을 때)'],['stB','판매율 % 기본'],['stU','판매율 % 상향'],['deductPct','세금·수수료 공제 %'],['costPct','현지 비용률 % (NBOR 대비)'],['buyerMarginPct','현지 프로모터 목표이익 %'],['tbMarginPct','Tide Bridge 리세일 마진 %'],['whtPct','공연지 WHT % (Net 지급 참고)']];
+function ensureEst(){if(!P.estimate)P.estimate={a:Object.assign({},TB.EST_DEFAULT),rows:[]};P.estimate.a=Object.assign({},TB.EST_DEFAULT,P.estimate.a||{});if(!Array.isArray(P.estimate.rows))P.estimate.rows=[];return P.estimate;}
+function renderEstInputs(){const E=ensureEst();
+ $('#estA').innerHTML=EA.map(([k,l])=>`<label class="f">${esc(l)}<input type="number" data-k="estimate.a.${k}"></label>`).join('');
+ $('#estRows').innerHTML=E.rows.map((r,i)=>{const b='estimate.rows.'+i+'.';return`<tr><td><input type="checkbox" data-k="${b}on" aria-label="포함"></td><td><input data-k="${b}city" aria-label="도시"></td><td><input data-k="${b}venue" aria-label="공연장"></td><td><input type="number" data-k="${b}cap" aria-label="수용"></td><td><input type="number" data-k="${b}atp" aria-label="ATP"></td><td><input data-k="${b}currency" aria-label="통화" style="max-width:90px"></td><td><input type="number" data-k="${b}fx" aria-label="환율"></td><td>${tagSel(b+'atpTag',r.atpTag)}</td><td><button class="btn sm" data-estdel="${i}" aria-label="삭제">×</button></td></tr>`;}).join('')||'<tr><td colspan="9" class="note">리서치 결과가 있으면 \'리서치로 추정 표 만들기\'를 누르세요. 직접 행을 추가해도 됩니다.</td></tr>';
+ bindAll($('#estBox'));}
+function renderEstOut(){const E=ensureEst();const rows=E.rows.filter(r=>r.on!==false&&num(r.cap)>0);const box=$('#estOut');
+ if(!rows.length){box.innerHTML='';return;}
+ const missing=rows.filter(r=>!num(r.atp)||!num(r.fx)).map(r=>r.city);
+ const e=TB.estimate(rows.map(r=>({city:r.city,cap:num(r.cap),atp:num(r.atp),fx:num(r.fx),stKnown:r.stKnown})),E.a);
+ const L=(x,c)=>Math.round(x).toLocaleString()+' '+esc(c||'');
+ let h=missing.length?`<p class="warn">ATP 또는 환율이 비어 있는 도시: ${esc(missing.join(', '))} — 금액이 0으로 계산됩니다.</p>`:'';
+ h+=`<h3>도시별 예상 판매석 · 지급 가능 MG</h3><div class="scroll"><table class="stack"><thead><tr><th>도시</th><th class="num">판매 가능석</th><th class="num">판매율 보수/기본/상향</th><th class="num">예상 판매석 (기본)</th><th class="num">NBOR (기본, 현지)</th><th class="num">MG 보수 (KRW)</th><th class="num">MG 기본 (KRW)</th><th class="num">MG 상향 (KRW)</th></tr></thead><tbody>${e.rows.map(x=>{const r=x.row,v=x.e,cur=rows.find(z=>z.city===r.city)?.currency;return`<tr><td><b>${esc(r.city)}</b>${v.stKnown?' <span class="pill">실적 기반</span>':''}</td><td class="num">${Math.round(v.sellable).toLocaleString()}</td><td class="num">${pct(v.c.st)} / ${pct(v.b.st)} / ${pct(v.u.st)}</td><td class="num">${Math.round(v.b.tickets).toLocaleString()}</td><td class="num">${L(v.b.nbor,cur)}</td><td class="num">${krw(v.c.mgKRW)}</td><td class="num">${krw(v.b.mgKRW)}</td><td class="num">${krw(v.u.mgKRW)}</td></tr>`;}).join('')}
+ <tr><td><b>합계</b></td><td></td><td></td><td class="num"><b>${Math.round(e.tot.b.tickets).toLocaleString()}</b></td><td></td><td class="num"><b>${krw(e.tot.c.collectKRW)}</b></td><td class="num"><b>${krw(e.tot.b.collectKRW)}</b></td><td class="num"><b>${krw(e.tot.u.collectKRW)}</b></td></tr></tbody></table></div>`;
+ h+=`<div class="kpis" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr));margin:12px 0"><div class="kpi"><span>권장 매입가 상한 (보수)</span><b>${krw(e.tot.c.acquireKRW)}</b></div><div class="kpi"><span>기본 시나리오 매입가</span><b>${krw(e.tot.b.acquireKRW)}</b></div><div class="kpi"><span>예상 판매석 보수~상향</span><b>${Math.round(e.tot.c.tickets).toLocaleString()}~${Math.round(e.tot.u.tickets).toLocaleString()}</b></div></div>
+ <p class="note">권장 매입가 = 도시별 현지 프로모터가 낼 수 있는 MG 합계 × (1 − Tide Bridge 마진 ${esc(E.a.tbMarginPct)}%). 오퍼 상한은 보수 시나리오 값을 씁니다. 현재 비용률 모델에서는 ATP가 10% 바뀌면 MG와 매입가도 10% 바뀝니다.</p>`;
+ h+=`<h3>비용률에 따른 권장 매입가 (KRW)</h3><div class="scroll"><table><thead><tr><th>현지 비용률</th><th class="num">보수</th><th class="num">기본</th><th class="num">상향</th></tr></thead><tbody>${e.grid.map(g=>`<tr${g.costPct===num(E.a.costPct)?' style="font-weight:600"':''}><td>${g.costPct}%</td><td class="num">${krw(g.c)}</td><td class="num">${krw(g.b)}</td><td class="num">${krw(g.u)}</td></tr>`).join('')}</tbody></table></div>
+ <p class="note">3천 석 안팎 공연은 항공·호텔 같은 고정비 비중이 커서 비용률이 높게 나오는 경우가 많습니다. 공연장·항공·호텔 견적이 생기면 비용률 대신 실제 금액으로 다시 계산하세요.</p>`;
+ box.innerHTML=h;}
+$('#bEstBuild').onclick=()=>{const R0=P.research;if(!R0){toast('먼저 IP 리서치 결과가 필요합니다');return;}const E=ensureEst();const seen=new Set(E.rows.map(r=>r.city));
+ const own=(R0.shows||[]).filter(x=>x.city);const by={};for(const x of own){const k=x.city;(by[k]=by[k]||[]).push(x);}
+ for(const [city,a] of Object.entries(by)){if(seen.has(city))continue;const caps=a.map(x=>nOrNull(x.venueCapacity)).filter(v=>v!=null);const best=a.find(x=>nOrNull(x.venueCapacity)===Math.max(...caps))||a[0];
+  const pairs=a.filter(x=>nOrNull(x.venueCapacity)&&nOrNull(x.reportedAttendance)!=null);const st=pairs.length?pairs.reduce((s2,x)=>s2+x.reportedAttendance/x.venueCapacity,0)/pairs.length:null;
+  E.rows.push({on:true,city,country:best.country,venue:best.venue||'',cap:caps.length?Math.max(...caps):0,stKnown:st,atp:0,atpTag:'U',currency:'USD',fx:1440});seen.add(city);}
+ for(const v of R0.candidateVenues||[]){if(seen.has(v.city))continue;E.rows.push({on:true,city:v.city,country:v.country,venue:v.venue,cap:nOrNull(v.capacity)||0,stKnown:null,atp:0,atpTag:'U',currency:'USD',fx:1440});seen.add(v.city);}
+ renderEstInputs();renderEstOut();markDirty();toast('추정 표를 만들었습니다 — 도시별 ATP를 입력하세요');};
+$('#bEstAdd').onclick=()=>{ensureEst().rows.push({on:true,city:'도시',venue:'',cap:0,atp:0,atpTag:'A',currency:'USD',fx:1440});renderEstInputs();renderEstOut();markDirty();};
+$('#estRows').addEventListener('click',e=>{const b=e.target.closest('[data-estdel]');if(!b)return;P.estimate.rows.splice(+b.dataset.estdel,1);renderEstInputs();renderEstOut();markDirty();});
+$('#bEstSend').onclick=()=>{const E=ensureEst();const rows=E.rows.filter(r=>r.on!==false&&num(r.cap)>0);if(!rows.length){toast('보낼 행이 없습니다');return;}
+ const e=TB.estimate(rows.map(r=>({city:r.city,cap:num(r.cap),atp:num(r.atp),fx:num(r.fx),stKnown:r.stKnown})),E.a);
+ P.mode='B';P.cities=rows.map((r,i)=>{const v=e.rows[i].e,c=newCity(r.city);c.venue=r.venue||'';c.currency=r.currency||'USD';c.fx=num(r.fx);c.capacity=num(r.cap);
+  c.kills=Math.round(num(r.cap)*(1-num(E.a.sellablePct)/100));c.evidence=r.stKnown?'B':'C';c.evidenceNote='예상 캐파시티 추정에서 생성 (판매율·ATP·비용률 가정)';
+  c.tiers=[{name:'일반 (ATP)',seats:Math.round(v.sellable),price:num(r.atp),occ:Math.round(v.b.st*100)}];c.taxInclusive=true;c.taxRate=0;c.ticketFeePct=num(E.a.deductPct);c.cardFeePct=0;c.facilityFeePerTicket=0;c.taxTag='A';
+  c.costs=[{label:`현지 총비용 (가정: NBOR의 ${E.a.costPct}%)`,amount:Math.round(v.b.nbor*num(E.a.costPct)/100),tag:'A'}];c.contingencyPct=0;c.targetProfitPct=num(E.a.buyerMarginPct);
+  c.route='resale';c.resaleMG=Math.round(v.c.mgGross);c.resaleWhtPct=num(E.a.whtPct);c.resaleCosts=0;c.fxCostPct=0;return c;});
+ P.acq={mg:Math.round(e.tot.c.acquireKRW),basis:'gross',whtPct:0,fx:1,tag:'A'};
+ renderAll();markDirty();toast('도시 P&L로 보냈습니다 — 판권 매입가는 보수 시나리오 권장가로 들어갔습니다');location.hash='s-cities';};
+
 
 // ---------- boot ----------
 P=sampleProject();renderAll();
