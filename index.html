@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tide Bridge Deal Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a deal desk's working instrument — exact, calm, decisive.
+   IDEA: a term sheet on a trading desk: verdict stamp, key figures, then the ledger.
+   PICTURE: the live verdict board — scenario profit bars and the cumulative cash curve, updating as you type.
+   COLOUR and TYPE: ice ground, ink text, one hot pink for loss/alerts; Space Grotesk figures, Inter + Noto Sans KR text.
+   LAYOUT: sticky project bar, verdict board band, section links, form sections in one column with results beside on wide screens. */
+:root{color-scheme:light dark;
+--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--panel:light-dark(#f6fcfe,#0b3242);--panel2:light-dark(#eaf6fa,#0e3a4c);
+--line:light-dark(#b9dbe6,#1d4f63);--muted:light-dark(#3f6573,#9cc3d1);--pink:#ff2e7e;--ok:light-dark(#0b7a5a,#4fd6a8);--warn:light-dark(#a35b00,#ffb55c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-n{font-family:"Space Grotesk","Noto Sans KR",sans-serif;font-weight:600;line-height:1.1;margin:0}
+h2{font-size:22px;margin-bottom:12px}h3{font-size:16px;margin:18px 0 8px}
+.band{padding:clamp(18px,3vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+.bar{position:sticky;top:0;z-index:20;background:var(--ink);color:var(--bg);padding:10px max(4vw,14px)}
+.bar .wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.brand{font-family:"Space Grotesk";font-weight:600;font-size:17px;margin-right:auto}
+.brand b{color:var(--pink)}
+.bar select{width:auto;max-width:min(340px,100%)}
+.bar select,.bar button{font:inherit;font-size:14px;min-height:38px;border-radius:8px;border:1px solid #2e6a80;background:#0b3242;color:#dff1f7;padding:0 10px}
+.bar button:hover{border-color:var(--pink)}
+.status{font-size:12px;opacity:.8;white-space:nowrap}
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px;align-items:stretch}
+.stamp{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.verdict{display:inline-block;font-family:"Space Grotesk";font-size:34px;font-weight:600;padding:4px 14px;border:3px solid currentColor;border-radius:8px;transform:rotate(-2deg);margin:6px 0 10px}
+.v-go{color:var(--ok)}.v-cond{color:var(--warn)}.v-no{color:var(--pink)}
+.why{font-size:15px;margin:0 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:var(--panel2);border-radius:10px;padding:10px 12px}
+.kpi span{display:block;font-size:12px;color:var(--muted)}
+.kpi b{font-family:"Space Grotesk";font-size:22px;white-space:nowrap}
+.neg{color:var(--pink)}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.rows .r{display:grid;grid-template-columns:64px minmax(0,1fr) 110px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.track{height:18px;position:relative;background:var(--panel2);border-radius:4px}
+.track i{position:absolute;top:0;bottom:0;border-radius:4px}
+.track .zero{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.5}
+.r .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fig{position:relative;min-height:190px;flex:1}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.risks{margin:12px 0 0;padding-left:18px;font-size:14px}.risks li{margin:3px 0}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(4vw,14px);border-bottom:1px solid var(--line);background:var(--bg)}
+@media(min-width:900px){.nav{position:sticky;top:58px;z-index:15}}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:7px 12px;border-radius:999px;border:1px solid var(--line)}
+.nav a:hover{border-color:var(--pink)}
+section.sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0;scroll-margin-top:120px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:42px;width:100%}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--pink);outline-offset:1px}
+input[type=checkbox]{width:20px;min-height:20px;height:20px;accent-color:var(--pink)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);min-height:36px}
+.btn{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.hot{background:var(--pink);border-color:var(--pink);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.sm{min-height:32px;padding:0 10px;font-size:13px}
+.city{border:1px dashed var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.city-h{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:500}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td input,td select{min-height:36px;padding:5px 8px;font-size:15px}
+.scroll{overflow-x:auto}
+.note{font-size:13px;color:var(--muted)}
+.warn{color:var(--warn);font-size:13px}
+.pill{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;border:1px solid var(--line)}
+.gen{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:12px}
+.gen .card{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.gen .card p{margin:0;font-size:13px;color:var(--muted)}
+.out{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:18px;min-height:120px}
+.out .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.md h1{font-size:26px;margin:4px 0 10px}.md h2{font-size:20px;margin:18px 0 8px}.md h3{font-size:16px}
+.md p,.md li{max-width:72ch}.md table{margin:8px 0}
+.stream{white-space:pre-wrap;font-size:14px}
+.deck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding-bottom:8px}
+.slide{flex:none;width:min(100%,720px);aspect-ratio:16/9;scroll-snap-align:start;background:#06222e;color:#dff1f7;border-radius:12px;padding:clamp(16px,3vw,34px);display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.slide .k{font-size:12px;color:#ff2e7e;font-family:"Space Grotesk"}
+.slide h4{font-family:"Space Grotesk";font-size:clamp(18px,2.6vw,28px);margin:0;line-height:1.1}
+.slide ul{margin:0;padding-left:18px;font-size:clamp(12px,1.5vw,15px)}
+.slide .m{margin-top:auto;font-family:"Space Grotesk";font-size:clamp(20px,3vw,34px)}
+.slide .m span{display:block;font-size:12px;opacity:.75}
+.hist{font-size:13px;margin:10px 0 0}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast.on{opacity:1}
+.modebar{display:flex;gap:6px;flex-wrap:wrap}
+.modebar button{flex:1 1 140px}
+.modebar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:860px){.board{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.kpi b{font-size:18px}.rows .r{grid-template-columns:48px minmax(0,1fr) 88px}table{font-size:13px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <div class="brand">Tide Bridge <b>Deal Desk</b></div>
+  <select id="projSel" aria-label="프로젝트 선택"></select>
+  <button id="bNew">새 프로젝트</button>
+  <button id="bDup">복제</button>
+  <button id="bDel">삭제</button>
+  <span class="status" id="saveState">불러오는 중…</span>
+</div></div>
+
+<div class="band"><div class="wrap board">
+  <div class="stamp">
+    <div class="note" id="qsTitle">Quick Screen</div>
+    <div class="verdict" id="verdict">—</div>
+    <p class="why" id="why"></p>
+    <div class="kpis" id="kpis"></div>
+    <ol class="risks" id="risks"></ol>
+  </div>
+  <div class="chart">
+    <div><h3 style="margin:0 0 4px">시나리오별 세전 프로젝트 손익 (KRW)</h3><div class="rows" id="scenRows"></div></div>
+    <div style="display:flex;flex-direction:column;flex:1"><h3 style="margin:0 0 4px" id="fig2T">월별 누적 현금 (기본 시나리오, 금융비용 전)</h3><div class="rows" id="aBreak" hidden></div><div class="fig" id="cashFig"><svg id="cashSvg" role="img" aria-label="누적 현금 곡선"></svg></div></div>
+  </div>
+</div></div>
+
+<nav class="nav" aria-label="섹션">
+  <a href="#s-basic">기본</a><a href="#s-cities">도시·티켓·비용</a><a href="#s-acq" id="navAcq">판권 매입</a><a href="#s-terms" id="navTerms">오퍼 조건·KYC</a><a href="#s-cash">일정·자금</a><a href="#s-inv">투자</a><a href="#s-scen">시나리오</a><a href="#s-src">근거 대장</a><a href="#s-gate">게이트</a><a href="#s-res">상세 결과</a><a href="#s-gen">제안서 생성</a>
+</nav>
+
+<main class="band" style="padding-top:4px"><div class="wrap">
+  <p class="note" id="sampleNote" hidden>예시 데이터입니다. 모든 수치는 가정[A]이며 실제 아티스트·공연장 정보가 아닙니다. 편집하면 이 프로젝트로 저장됩니다.</p>
+
+  <section class="sec" id="s-basic">
+    <h2>기본 정보</h2>
+    <div class="modebar" id="modeBar" role="group" aria-label="딜 유형">
+      <button class="btn" data-mode="A">A · 인바운드 오퍼 검토</button>
+      <button class="btn" data-mode="B">B · 판권매입·리세일</button>
+      <button class="btn" data-mode="C">C · 내한 공연</button>
+    </div>
+    <p class="note" id="modeHelp"></p>
+    <div class="grid">
+      <label class="f">프로젝트명<input data-k="name"></label>
+      <label class="f">아티스트<input data-k="artist"></label>
+      <label class="f">계약 주체<select data-k="entity"><option>Tide Bridge (HK)</option><option>한국 법인</option><option>국내 용역 사업자</option><option>미정</option></select></label>
+      <label class="f">투어 공통비 (KRW)<input type="number" data-k="tourSharedCostsKRW"></label>
+      <label class="f">버전<input data-k="version" readonly></label>
+    </div>
+    <label class="f" style="margin-top:10px">변경 메모 (저장 시 이력에 남음)<input id="changeNote" placeholder="예: 공연장 견적 반영"></label>
+    <div class="hist" id="history"></div>
+    <div id="webBox" hidden style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+      <p class="note" style="margin:0 0 8px">웹 버전: 프로젝트는 이 브라우저에 저장됩니다. 다른 기기로 옮기거나 백업하려면 내보내기를 쓰세요.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm" id="bExport">전체 내보내기 (.json)</button><label class="btn sm" style="display:inline-flex;align-items:center">가져오기<input type="file" id="fImport" accept=".json,application/json" hidden></label></div>
+    </div>
+  </section>
+
+  <section class="sec" id="s-cities">
+    <div class="city-h"><h2>도시 · 티켓 · 비용</h2><button class="btn sm" id="bAddCity">도시 추가</button></div>
+    <p class="note">금액은 도시 현지 통화 기준. 환율은 1 현지통화당 원화, 날짜·출처를 근거 대장에 기록하세요. 1,440 KRW/USD는 시나리오 값일 뿐 실시간 환율이 아닙니다.</p>
+    <div id="cities"></div>
+  </section>
+
+  <section class="sec" id="s-acq">
+    <h2>판권 매입 조건 (투어 전체)</h2>
+    <div class="grid">
+      <label class="f">매입 MG (계약 통화)<input type="number" data-k="acq.mg"></label>
+      <label class="f">기준<select data-k="acq.basis"><option value="gross">Gross</option><option value="net">Net (그로스업)</option></select></label>
+      <label class="f">매입 측 WHT %<input type="number" data-k="acq.whtPct"></label>
+      <label class="f">계약통화→KRW 환율<input type="number" data-k="acq.fx"></label>
+      <label class="f">근거<select data-k="acq.tag"><option>V</option><option>Q</option><option selected>A</option><option>U</option></select></label>
+    </div>
+    <p class="note">직접 제작 도시는 '도시 배분 MG'만큼 비용을 지고, 매입 MG와 배분 합계의 차액은 투어 단위에서 차감됩니다. 재판매 권한은 서면 확인 전까지 가정하지 마세요.</p>
+  </section>
+
+  <section class="sec" id="s-terms">
+    <h2>오퍼 조건 추출표</h2>
+    <p class="note">받은 오퍼에서 항목별로 옮겨 적고, 비어 있으면 [U]로 남깁니다.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>항목</th><th>오퍼 내용</th><th>상태</th></tr></thead><tbody id="termsBody"></tbody></table></div>
+    <h3>프로모터 KYC · 레드플래그</h3>
+    <div id="kycBox"></div>
+  </section>
+
+  <section class="sec" id="s-cash">
+    <h2>일정 · 자금</h2>
+    <div class="grid">
+      <label class="f">공연 월 (계약 시점=0)<input type="number" data-k="timeline.showMonth"></label>
+      <label class="f">티켓 정산 지연 (개월)<input type="number" data-k="timeline.settleLagMonths"></label>
+      <label class="f">아티스트/판권 계약금 %<input type="number" data-k="timeline.artistDepPct"></label>
+      <label class="f">계약금 지급 월<input type="number" data-k="timeline.artistDepMonth"></label>
+      <label class="f">잔금: 공연 몇 개월 전<input type="number" data-k="timeline.balanceBeforeShow"></label>
+      <label class="f">제작 계약금 %<input type="number" data-k="timeline.prodDepPct"></label>
+      <label class="f">제작 계약금 월<input type="number" data-k="timeline.prodDepMonth"></label>
+      <label class="f">바이어 계약금 % (리세일)<input type="number" data-k="timeline.buyerDepPct"></label>
+      <label class="f">바이어 계약금 월<input type="number" data-k="timeline.buyerDepMonth"></label>
+    </div>
+    <div class="scroll" style="margin-top:12px"><table id="cashTable"></table></div>
+  </section>
+
+  <section class="sec" id="s-inv">
+    <h2>투자 구조</h2>
+    <div class="grid">
+      <label class="f">투자금 (KRW, 비우면 최대 자금소요×(1+버퍼))<input type="number" data-k="investor.amount"></label>
+      <label class="f">버퍼 %<input type="number" data-k="investor.bufferPct"></label>
+      <label class="f">우선수익률 % (연)<input type="number" data-k="investor.prefPct"></label>
+      <label class="f">잔여이익 투자자 배분 %<input type="number" data-k="investor.splitPct"></label>
+      <label class="f">차입 금리 % (연, 부채일 때)<input type="number" data-k="investor.debtRatePct"></label>
+    </div>
+    <p class="note">워터폴: 원금 → 합의된 우선수익 → 잔여이익 배분. 지분 배분은 비용이 아니라 이익 배분입니다. 12개월 미만 프로젝트는 MOIC·절대이익을 먼저 보고, 연환산 IRR은 참고로만 씁니다.</p>
+  </section>
+
+  <section class="sec" id="s-scen">
+    <h2>시나리오 정의</h2>
+    <div class="scroll"><table><thead><tr><th>시나리오</th><th class="num">점유율 배수</th><th class="num">가격 배수</th><th class="num">현지통화 환율 배수</th><th class="num">고정비 초과 %</th></tr></thead><tbody id="scenBody"></tbody></table></div>
+    <p class="note">점유율 배수는 각 등급 점유율에 곱합니다(등급 비중 고정, 등급별 100% 상한). MG 상한 권고치는 보수 시나리오 기준입니다.</p>
+  </section>
+
+  <section class="sec" id="s-src">
+    <div class="city-h"><h2>근거 · 가정 대장</h2><button class="btn sm" id="bAddSrc">행 추가</button></div>
+    <p class="note">V 확인(1차 출처·URL·날짜) · Q 서면 견적 · A 가정(근거 한 줄) · U 미확인. 근거 등급 A 공식/예매처 원자료 · B 업계 데이터(Billboard Boxscore, Pollstar 등) · C 팬계정·SNS.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>항목</th><th>값</th><th>태그</th><th>등급</th><th>출처 URL</th><th>확인일</th><th></th></tr></thead><tbody id="srcBody"></tbody></table></div>
+  </section>
+
+  <section class="sec" id="s-gate">
+    <h2>의사결정 게이트</h2>
+    <p class="note">모두 충족되기 전에는 확정 오퍼를 내지 않습니다.</p>
+    <div id="gateBox" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))"></div>
+  </section>
+
+  <section class="sec" id="s-res">
+    <h2>상세 결과</h2>
+    <div id="resBox"></div>
+  </section>
+
+  <section class="sec" id="s-gen">
+    <h2>제안서 자동 생성</h2>
+    <p class="note">현재 입력값과 계산 결과만 근거로 Claude가 작성합니다. 없는 수치는 만들지 않고 [U]로 표시합니다. 발송 전 반드시 검토하세요. Claude 사용량은 보는 사람 계정에서 차감됩니다.</p>
+    <div id="pwBox" hidden class="grid" style="margin-bottom:12px"><label class="f">접속 비밀번호 (서버의 APP_PASSWORD)<input type="password" id="pwIn" autocomplete="current-password"></label></div>
+    <div class="gen" id="genCards"></div>
+    <div class="out" id="out"><p class="note">위에서 문서를 고르면 여기에 생성됩니다.</p></div>
+  </section>
+</div></main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// Tide Bridge Deal Desk — calculation engine (skill v0.2 rules)
+// All city amounts in city currency; consolidated in KRW.
+const TB = (() => {
+  const sum = (a, f) => a.reduce((s, x) => s + (f ? f(x) : x), 0);
+  const n = v => (isFinite(+v) ? +v : 0);
+
+  const SCEN = {
+    conservative: { label: '보수', occFactor: 0.8, priceFactor: 1, fxFactor: 0.95, overrunPct: 10 },
+    base: { label: '기본', occFactor: 1, priceFactor: 1, fxFactor: 1, overrunPct: 0 },
+    upside: { label: '상향', occFactor: 1.1, priceFactor: 1, fxFactor: 1, overrunPct: 0 }
+  };
+
+  function sellable(c) {
+    return Math.max(0, n(c.capacity) - n(c.kills) - n(c.holds) - n(c.comps));
+  }
+
+  // Revenue at occupancy scale k (multiplies every tier occupancy; capped at 100% per tier)
+  function revenue(c, k, sc) {
+    const pf = n(sc.priceFactor) || 1;
+    let gbor = 0, tickets = 0;
+    for (const t of c.tiers || []) {
+      const occ = Math.min(1, Math.max(0, n(t.occ) / 100 * k));
+      const sold = n(t.seats) * occ;
+      tickets += sold;
+      gbor += sold * n(t.price) * pf;
+    }
+    const tr = n(c.taxRate) / 100;
+    const tax = c.taxInclusive ? gbor * tr / (1 + tr) : 0; // exclusive: tax on top, not revenue
+    const fees = gbor * (n(c.ticketFeePct) + n(c.cardFeePct)) / 100 + tickets * n(c.facilityFeePerTicket);
+    const nbor = gbor - tax - fees;
+    const anc = tickets * n(c.merchNetPerHead) + tickets * (n(c.vipAttachPct) / 100) * n(c.vipNetPerPkg) + n(c.sponsorship);
+    return { gbor, tax, fees, nbor, anc, tickets };
+  }
+
+  function nonArtistCosts(c, tickets, sc) {
+    const fixed = sum(c.costs || [], x => n(x.amount));
+    const over = fixed * n(sc.overrunPct) / 100;
+    const variable = tickets * n(c.varCostPerTicket);
+    const contingency = (fixed + over) * n(c.contingencyPct) / 100;
+    const hosp = n(c.artistHospitality); // promoter-borne artist travel/hotel/per diem
+    const total = fixed + over + variable + contingency + n(c.marketing) + n(c.overhead) + n(c.insurance) + hosp;
+    return { fixed, over, variable, contingency, hosp, total };
+  }
+
+  // promoter cost of a guarantee G (in city currency)
+  function guaranteeCost(G, basis, wht) {
+    const w = n(wht) / 100;
+    return basis === 'net' ? G / (1 - w) : G;
+  }
+
+  // Artist payout incl. versus: max(G, pct*(pool - promoter allowance))
+  function artistPayout(c, G, rev, cost) {
+    const pool = rev.nbor + rev.anc - cost.total;
+    const allowance = cost.total * n(c.promoterAllowancePct) / 100;
+    const vs = n(c.versusPct) > 0 ? Math.max(0, (pool - allowance) * n(c.versusPct) / 100) : 0;
+    const payout = Math.max(G, vs);
+    return { payout, vs, versusHit: vs > G, cost: guaranteeCost(payout, c.dealBasis, c.whtPct) };
+  }
+
+  function cityPnL(c, G, sc, kOverride) {
+    const k = kOverride != null ? kOverride : n(sc.occFactor);
+    const rev = revenue(c, k, sc);
+    const cost = nonArtistCosts(c, rev.tickets, sc);
+    const ap = artistPayout(c, G, rev, cost);
+    const profit = rev.nbor + rev.anc - cost.total - ap.cost; // pre-financing, pre-tax
+    return { k, rev, cost, artist: ap, profit };
+  }
+
+  // BEP with guarantee only (versus pays only above BEP); linear in k
+  function bep(c, G, sc) {
+    const base = Object.assign({}, sc);
+    const p = k => {
+      const rev = revenue(c, k, base);
+      const cost = nonArtistCosts(c, rev.tickets, base);
+      return rev.nbor + rev.anc - cost.total - guaranteeCost(G, c.dealBasis, c.whtPct);
+    };
+    // tier caps make it piecewise; bisection on k in [0, 3]
+    if (p(0) >= 0) return { occ: 0, k: 0 };
+    let lo = 0, hi = 3;
+    if (p(hi) < 0) return { occ: Infinity, k: Infinity, unreachable: true };
+    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; p(m) >= 0 ? (hi = m) : (lo = m); }
+    const sel = sum(c.tiers || [], t => n(t.seats));
+    const sold = sum(c.tiers || [], t => n(t.seats) * Math.min(1, n(t.occ) / 100 * hi));
+    // occupancy above 100% impossible: if any tier capped and still short -> unreachable flagged by p(hi)
+    return { k: hi, occ: sel ? sold / sel : 0, overallBaseOcc: sel ? sum(c.tiers, t => n(t.seats) * n(t.occ) / 100) / sel : 0 };
+  }
+
+  // Max guarantee the city supports at scenario sc after target profit
+  function mgCeiling(c, sc) {
+    const rev = revenue(c, n(sc.occFactor), sc);
+    const cost = nonArtistCosts(c, rev.tickets, sc);
+    const B = rev.nbor + rev.anc - cost.total - (n(c.targetProfitPct) / 100) * (rev.nbor + rev.anc);
+    const w = n(c.whtPct) / 100;
+    return { B, maxGross: B, maxNet: B * (1 - w) };
+  }
+
+  // Inbound offer: net to artist side (in city currency)
+  function netToArtist(c, G, fxStressPct) {
+    const w = n(c.whtPct) / 100;
+    const received = c.dealBasis === 'net' ? G : G * (1 - w);
+    const commission = G * n(c.agencyCommissionPct) / 100;
+    const artistSideCosts = n(c.artistSideCosts);
+    const net = received - commission - artistSideCosts;
+    return { received, wht: c.dealBasis === 'net' ? 0 : G * w, commission, artistSideCosts, net, netStressed: net * (1 - n(fxStressPct) / 100) };
+  }
+
+  function kycScore(items) {
+    const keys = Object.keys(items || {});
+    const total = KYC.length;
+    const ok = KYC.filter(q => items && items[q.id] === 'yes').length;
+    const red = RED.filter(r => items && items[r.id] === 'yes');
+    return { pct: total ? ok / total : 0, ok, total, redFlags: red.map(r => r.label) };
+  }
+  const KYC = [
+    { id: 'entity', label: '법인 등록·실체 확인' },
+    { id: 'history', label: '과거 공연 실적 1차 출처로 확인' },
+    { id: 'venue', label: '공연장 홀드/대관 계약서 사본 확보' },
+    { id: 'funds', label: '자금 증빙(잔고·투자확약 등)' },
+    { id: 'refs', label: '업계 레퍼런스 확인' },
+    { id: 'escrow', label: '에스크로·보증 수용' }
+  ];
+  const RED = [
+    { id: 'r_noVenue', label: '공연장 확정 없음' },
+    { id: 'r_onsale', label: '계약금 전 티켓 오픈' },
+    { id: 'r_thirdParty', label: '제3자 계좌 송금' },
+    { id: 'r_pressure', label: '서명 압박' },
+    { id: 'r_lateDeposit', label: '발표 이후 계약금' }
+  ];
+
+  // Monthly cash schedule (KRW). Month index 0..T+lag
+  function cashflow(p, cityResults, sc) {
+    const T = Math.max(1, Math.round(n(p.timeline.showMonth)));
+    const lag = Math.round(n(p.timeline.settleLagMonths));
+    const M = T + lag + 1;
+    const rows = Array.from({ length: M + 1 }, (_, i) => ({ m: i, items: [], net: 0 }));
+    const add = (m, label, amt) => { m = Math.max(0, Math.min(M, Math.round(m))); rows[m].items.push({ label, amt }); rows[m].net += amt; };
+    const tl = p.timeline;
+    // artist / acquisition MG (KRW)
+    const mgKRW = artistTotalKRW(p, cityResults);
+    if (p.mode !== 'A') {
+      add(n(tl.artistDepMonth), '아티스트/판권 계약금', -mgKRW * n(tl.artistDepPct) / 100);
+      add(T - n(tl.balanceBeforeShow), '아티스트/판권 잔금', -mgKRW * (1 - n(tl.artistDepPct) / 100));
+    }
+    for (const r of cityResults) {
+      const fx = n(r.city.fx) * n(sc.fxFactor);
+      if (r.route === 'resale') {
+        add(n(tl.buyerDepMonth), `${r.city.name} 바이어 계약금`, r.resale.collectKRW * n(tl.buyerDepPct) / 100);
+        add(T - n(tl.balanceBeforeShow), `${r.city.name} 바이어 잔금`, r.resale.collectKRW * (1 - n(tl.buyerDepPct) / 100));
+        add(T, `${r.city.name} 리세일 부대비용`, -r.resale.costsKRW);
+      } else if (p.mode !== 'A') {
+        const prod = r.pnl.cost.total * fx;
+        add(n(tl.prodDepMonth), `${r.city.name} 제작 계약금`, -prod * n(tl.prodDepPct) / 100);
+        add(T, `${r.city.name} 제작 잔금·운영비`, -prod * (1 - n(tl.prodDepPct) / 100));
+        add(T + lag, `${r.city.name} 티켓 정산`, (r.pnl.rev.nbor + r.pnl.rev.anc) * fx);
+        if (r.pnl.artist.versusHit) add(T + lag, `${r.city.name} 백엔드 지급`, -(r.pnl.artist.cost - guaranteeCost(r.G, r.city.dealBasis, r.city.whtPct)) * fx);
+      }
+    }
+    let cum = 0, min = 0;
+    for (const r of rows) { cum += r.net; r.cum = cum; if (cum < min) min = cum; }
+    return { rows, peakFunding: Math.max(0, -min), end: cum };
+  }
+
+  function artistTotalKRW(p, cityResults) {
+    if (p.mode === 'B') return guaranteeCost(n(p.acq.mg), p.acq.basis, p.acq.whtPct) * n(p.acq.fx);
+    return sum(cityResults.filter(r => r.route !== 'resale'), r => guaranteeCost(r.G, r.city.dealBasis, r.city.whtPct) * r.fx);
+  }
+
+  function irrMonthly(flows) {
+    const npv = r => flows.reduce((s, f, i) => s + f / Math.pow(1 + r, i), 0);
+    if (!flows.some(f => f < 0) || !flows.some(f => f > 0)) return null;
+    let lo = -0.99, hi = 10;
+    if (npv(lo) * npv(hi) > 0) return null;
+    for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; npv(lo) * npv(m) <= 0 ? (hi = m) : (lo = m); }
+    return (lo + hi) / 2;
+  }
+
+  // Investor waterfall on project cash: principal, pref, split
+  function investor(p, cf) {
+    const inv = p.investor || {};
+    const principal = n(inv.amount) || cf.peakFunding * (1 + n(inv.bufferPct) / 100);
+    const totalBack = principal + cf.end; // cash at end incl. principal
+    const months = cf.rows.length - 1;
+    const pref = principal * n(inv.prefPct) / 100 * (months / 12);
+    let toInv = 0;
+    let rem = Math.max(0, totalBack);
+    const r1 = Math.min(rem, principal); toInv += r1; rem -= r1;
+    const r2 = Math.min(rem, pref); toInv += r2; rem -= r2;
+    const r3 = rem * n(inv.splitPct) / 100; toInv += r3; rem -= r3;
+    const flows = Array(months + 1).fill(0); flows[0] = -principal; flows[months] += toInv;
+    const mi = irrMonthly(flows);
+    return {
+      principal, pref, distributions: toInv, toCompany: rem, profitToInv: toInv - principal,
+      moic: principal ? toInv / principal : null, irrAnnual: mi == null ? null : Math.pow(1 + mi, 12) - 1, months,
+      shortProject: months < 12, shortfall: totalBack < principal ? principal - Math.max(0, totalBack) : 0
+    };
+  }
+
+  function run(p) {
+    const out = { scen: {} };
+    for (const key of Object.keys(SCEN)) {
+      const sc = Object.assign({}, SCEN[key], (p.scenarios || {})[key] || {});
+      const cityResults = (p.cities || []).map(c => {
+        const route = p.mode === 'B' ? (c.route || 'direct') : 'direct';
+        let G = n(c.guarantee);
+        if (p.mode === 'B' && route === 'direct') G = n(c.mgAllocLocal); // allocated acquisition MG in local currency
+        const pnl = cityPnL(c, route === 'resale' ? 0 : G, sc);
+        const fx = n(c.fx) * n(sc.fxFactor);
+        const res = { city: c, route, G, pnl, fx, profitKRW: pnl.profit * fx, bep: bep(c, G, sc), ceiling: mgCeiling(c, sc) };
+        if (route === 'resale') {
+          const collect = n(c.resaleMG) * (1 - n(c.resaleWhtPct) / 100);
+          const costs = n(c.resaleCosts) + n(c.resaleMG) * n(c.fxCostPct) / 100;
+          res.resale = { collectKRW: collect * fx, costsKRW: costs * fx, buyerCeiling: res.ceiling };
+          res.resale.buyerViable = n(c.resaleMG) <= res.ceiling.maxGross;
+          res.profitKRW = (collect - costs) * fx; // acquisition MG handled at tour level
+        }
+        if (p.mode === 'A') res.netToArtist = netToArtist(c, G, 100 - n(sc.fxFactor) * 100);
+        return res;
+      });
+      let tourProfit = sum(cityResults, r => r.profitKRW);
+      if (p.mode === 'B') {
+        const acqKRW = guaranteeCost(n(p.acq.mg), p.acq.basis, p.acq.whtPct) * n(p.acq.fx);
+        // direct cities already carry allocated MG inside pnl; subtract only unallocated remainder
+        const allocKRW = sum(cityResults.filter(r => r.route === 'direct'), r => guaranteeCost(r.G, r.city.dealBasis, r.city.whtPct) * r.fx);
+        tourProfit -= acqKRW - allocKRW; // total artist cost = acquisition MG exactly
+      }
+      tourProfit -= n(p.tourSharedCostsKRW);
+      const cf = cashflow(p, cityResults, sc);
+      const interest = cf.peakFunding * n((p.investor || {}).debtRatePct) / 100 * ((cf.rows.length - 1) / 12);
+      out.scen[key] = { sc, cities: cityResults, tourProfitPreFin: tourProfit, interest, profitPreTax: tourProfit - interest, cf, inv: investor(p, cf) };
+    }
+    if (p.mode === 'A') out.kyc = (p.cities || []).map(c => ({ city: c.name, ...kycScore(c.kyc) }));
+    return out;
+  }
+
+  return { run, SCEN, KYC, RED, revenue, cityPnL, bep, mgCeiling, guaranteeCost, netToArtist, sellable, irrMonthly };
+})();
+if (typeof module !== 'undefined') module.exports = TB;
+
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>isFinite(+v)?+v:0;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>new Date().toISOString().slice(0,10);
+function krw(x){if(x==null||!isFinite(x))return'—';const s=x<0?'-':'';const a=Math.abs(x);
+  if(a>=1e8)return s+'₩'+(a/1e8).toFixed(2)+'억';if(a>=1e4)return s+'₩'+Math.round(a/1e4).toLocaleString()+'만';return s+'₩'+Math.round(a).toLocaleString();}
+const loc=(x,c)=>(x<0?'-':'')+Math.round(Math.abs(x)).toLocaleString()+' '+esc(c||'');
+const pct=x=>x==null||!isFinite(x)?'—':(x*100).toFixed(1)+'%';
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200);}
+
+const TERMS=['아티스트·출연 범위','공연 일자','도시·공연장·수용인원','개런티 (Gross/Net·통화)','백엔드 (versus %·공제 기준)','계약금 일정','잔금 시점','WHT 그로스업 부담','부가세·간접세','프로덕션 라이더 부담','항공·호텔·퍼디엠','비자·워크퍼밋 부담','머천다이즈 배분','VIP·팬 특전 배분','스폰서십 권리','녹화·방송·스트리밍 권리','레이디어스·독점','취소·불가항력','공연 불이행 보험','준거법','지급 통화','오퍼 유효기한'];
+const GATES=[['rights','권리 보유·판매 권한 서면 확인'],['avail','아티스트 가용 일정 확인'],['demand','수요 근거 A/B 등급 확보'],['quotes','주요 비용 서면 견적[Q] (공연장·제작·항공/화물)'],['tax','계약 주체 기준 세무 처리 확인'],['liquid','최대 자금소요+버퍼 조달 확보'],['cancel','취소 조건·보험 정의'],['kyc','상대방 KYC 통과'],['visa','비자·워크퍼밋 일정이 티켓 오픈 전 가능']];
+
+function newCity(name){return{id:uid(),name:name||'도시',venue:'',currency:'USD',fx:1440,capacity:0,kills:0,holds:0,comps:0,evidence:'C',evidenceNote:'',
+ tiers:[{name:'VIP',seats:0,price:0,occ:80},{name:'R',seats:0,price:0,occ:75},{name:'S',seats:0,price:0,occ:70},{name:'A',seats:0,price:0,occ:65}],
+ taxInclusive:true,taxRate:0,ticketFeePct:0,cardFeePct:0,facilityFeePerTicket:0,taxTag:'U',merchNetPerHead:0,vipAttachPct:0,vipNetPerPkg:0,sponsorship:0,
+ costs:[{label:'공연장 대관',amount:0,tag:'U'},{label:'무대·LED·음향·조명',amount:0,tag:'U'},{label:'인력·보안·의료',amount:0,tag:'U'},{label:'항공·화물',amount:0,tag:'U'},{label:'호텔·식음·현지교통',amount:0,tag:'U'},{label:'비자·보험·인허가',amount:0,tag:'U'}],
+ varCostPerTicket:0,marketing:0,overhead:0,insurance:0,contingencyPct:10,artistHospitality:0,
+ guarantee:0,dealBasis:'gross',whtPct:0,versusPct:0,promoterAllowancePct:15,targetProfitPct:10,agencyCommissionPct:10,artistSideCosts:0,
+ route:'direct',mgAllocLocal:0,resaleMG:0,resaleWhtPct:0,resaleCosts:0,fxCostPct:1,kyc:{}};}
+function newProject(mode){return{id:uid(),name:'새 프로젝트',artist:'',mode:mode||'A',entity:'미정',version:'v0.1',history:[],tourSharedCostsKRW:0,
+ cities:[newCity('도시 1')],acq:{mg:0,basis:'gross',whtPct:0,fx:1440,tag:'A'},
+ timeline:{showMonth:6,settleLagMonths:1,artistDepPct:50,artistDepMonth:0,balanceBeforeShow:1,prodDepPct:30,prodDepMonth:2,buyerDepPct:30,buyerDepMonth:1},
+ investor:{amount:0,bufferPct:10,prefPct:0,splitPct:50,debtRatePct:0},scenarios:clone(TB.SCEN),terms:TERMS.map(t=>({item:t,value:'',status:'U'})),
+ sources:[],gates:{},docs:{},updatedAt:0};}
+function sampleProject(){const p=newProject('A');p.name='예시 · 북미 1회 공연 오퍼 검토';p.artist='Sample Artist';p.sample=true;
+ const c=p.cities[0];Object.assign(c,{name:'Los Angeles',venue:'예시 아레나',currency:'USD',fx:1440,capacity:10000,kills:600,holds:150,comps:250,evidence:'B',evidenceNote:'비교 아티스트 동급 공연장 판매율 (예시)',
+ taxInclusive:false,taxRate:0,ticketFeePct:3,cardFeePct:2.5,facilityFeePerTicket:3,guarantee:200000,dealBasis:'net',whtPct:30,versusPct:85,promoterAllowancePct:15,targetProfitPct:10,agencyCommissionPct:10,artistSideCosts:15000,
+ merchNetPerHead:4,vipAttachPct:5,vipNetPerPkg:120,marketing:70000,overhead:25000,insurance:15000,varCostPerTicket:2,artistHospitality:60000});
+ c.tiers=[{name:'VIP',seats:900,price:280,occ:85},{name:'R',seats:3200,price:160,occ:80},{name:'S',seats:3600,price:110,occ:70},{name:'A',seats:1300,price:75,occ:60}];
+ c.costs=[{label:'공연장 대관',amount:140000,tag:'A'},{label:'무대·LED·음향·조명',amount:160000,tag:'A'},{label:'인력·보안·의료',amount:55000,tag:'A'},{label:'항공·화물',amount:0,tag:'U'},{label:'호텔·식음·현지교통',amount:25000,tag:'A'},{label:'비자·보험·인허가',amount:15000,tag:'A'}];
+ p.terms[3].value='USD 200,000 net of WHT';p.terms[3].status='A';p.terms[4].value='vs 85% after approved costs + 15%';p.terms[4].status='A';p.terms[5].value='50% on signing';p.terms[5].status='A';
+ return p;}
+
+let P=null, projects=[], db=null, sample=null, downloads=null, dirty=false, saving=false, saveTimer=null, R=null, genCtl=null;
+const LS='tb-dealdesk-v1';
+
+// ---------- path binding ----------
+function getK(o,k){return k.split('.').reduce((a,s)=>a==null?a:a[s],o);}
+function setK(o,k,v){const a=k.split('.');let t=o;for(let i=0;i<a.length-1;i++){if(t[a[i]]==null)t[a[i]]={};t=t[a[i]];}t[a.at(-1)]=v;}
+function bindAll(root){for(const el of (root||document).querySelectorAll('[data-k]')){const v=getK(P,el.dataset.k);
+  if(el.type==='checkbox')el.checked=!!v;else el.value=v??'';}}
+document.addEventListener('input',onEdit);document.addEventListener('change',onEdit);
+function onEdit(e){const el=e.target;if(!el.dataset||!el.dataset.k||!P||el.dataset.yes)return;
+  let v=el.type==='checkbox'?el.checked:(el.type==='number'?(el.value===''?'':+el.value):el.value);
+  setK(P,el.dataset.k,v);if(P.sample){delete P.sample;$('#sampleNote').hidden=true;}
+  if(el.dataset.k==='name')renderProjSel();
+  if(el.dataset.re){renderAll();markDirty();return;}
+  recompute();markDirty();}
+
+// ---------- storage ----------
+function markDirty(){dirty=true;$('#saveState').textContent='변경됨';clearTimeout(saveTimer);saveTimer=setTimeout(save,1500);}
+async function save(){if(!dirty||!P)return;if(saving){saveTimer=setTimeout(save,800);return;}
+  saving=true;dirty=false;P.updatedAt=Date.now();const body=clone(P);delete body.docs;
+  try{if(db){await db.collection('projects').doc(P.id).set(body);}else{lsPut(body);}
+    $('#saveState').textContent='저장됨 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+    if(!projects.find(x=>x.id===P.id)){projects.unshift({id:P.id,name:P.name,updatedAt:P.updatedAt});renderProjSel();}
+  }catch(e){dirty=true;$('#saveState').textContent=e&&e.code==='quota_exceeded'?'저장 공간 초과':'저장 실패';}
+  saving=false;}
+function lsAll(){try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}}}
+function lsPut(p){try{const a=lsAll();a[p.id]=p;localStorage.setItem(LS,JSON.stringify(a));}catch(e){}}
+function lsDel(id){try{const a=lsAll();delete a[id];localStorage.setItem(LS,JSON.stringify(a));}catch(e){}}
+
+function renderProjSel(){const s=$('#projSel');const list=projects.slice();if(P&&!list.find(x=>x.id===P.id))list.unshift({id:P.id,name:P.name});
+  s.innerHTML=list.map(x=>`<option value="${esc(x.id)}">${esc(x.id===P?.id?P.name:x.name)||'(이름 없음)'}</option>`).join('');if(P)s.value=P.id;}
+async function loadProject(id){await save();let body=null;
+  if(db){const snap=await db.collection('projects').doc(id).get();if(snap.exists)body=clone(snap.data());}else body=lsAll()[id]||null;
+  if(!body)return;P=Object.assign(newProject(body.mode),body);P.docs={};
+  if(db){try{const d=await db.collection('projects').doc(id).collection('docs').get();for(const x of d.docs)P.docs[x.id]=clone(x.data());}catch(e){}}
+  else P.docs=body.docsLocal||{};
+  renderAll();}
+$('#projSel').onchange=e=>loadProject(e.target.value);
+$('#bNew').onclick=async()=>{await save();P=newProject('A');dirty=true;renderAll();save();toast('새 프로젝트를 만들었습니다');};
+$('#bDup').onclick=async()=>{await save();const c=clone(P);c.id=uid();c.name=P.name+' (복제)';c.docs={};c.history=[];delete c.sample;P=c;dirty=true;renderAll();save();toast('복제했습니다');};
+$('#bDel').onclick=()=>{const b=$('#bDel');if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='한 번 더 누르면 삭제';setTimeout(()=>{b.dataset.arm='';b.textContent='삭제';},3000);return;}
+  b.dataset.arm='';b.textContent='삭제';const id=P.id;
+  (async()=>{try{if(db){for(const k of Object.keys(P.docs||{}))await db.collection('projects').doc(id).collection('docs').doc(k).delete();await db.collection('projects').doc(id).delete();}else lsDel(id);}catch(e){toast('삭제 실패');return;}
+   projects=projects.filter(x=>x.id!==id);dirty=false;if(projects[0])loadProject(projects[0].id);else{P=sampleProject();renderAll();}toast('삭제했습니다');})();};
+
+// ---------- rendering ----------
+const MODEHELP={A:'해외 프로모터 오퍼를 에이전트 측에서 검토: 아티스트 순수령액, 프로모터 손익 생존성, KYC, 카운터오퍼.',B:'Tide Bridge가 판권(MG)을 사서 직접 제작하거나 로컬 프로모터에 재판매. 도시마다 직접/리세일 선택.',C:'해외 아티스트 국내 공연. 국내 비거주자 원천세·대관·공연 신고·예매처 정산은 확인 후 입력.'};
+function renderAll(){if(!P)return;$('#sampleNote').hidden=!P.sample;
+  $$('#modeBar button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===P.mode)));$('#modeHelp').textContent=MODEHELP[P.mode];
+  $('#s-acq').hidden=P.mode!=='B';$('#navAcq').hidden=P.mode!=='B';
+  const showTerms=P.mode==='A'||(P.mode==='B'&&P.cities.some(c=>c.route==='resale'));$('#s-terms').hidden=!showTerms;$('#navTerms').hidden=!showTerms;
+  bindAll();renderProjSel();renderCities();renderTerms();renderScen();renderSrc();renderGates();renderHistory();renderGenCards();renderOut();recompute();}
+$('#modeBar').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.mode=b.dataset.mode;renderAll();markDirty();};
+
+function tagSel(k,v){return`<select data-k="${k}" aria-label="근거 태그">${['V','Q','A','U'].map(t=>`<option${t===v?' selected':''}>${t}</option>`).join('')}</select>`;}
+function fld(label,k,type){const v=getK(P,k);return`<label class="f">${label}<input${type?` type="${type}"`:''} data-k="${k}" value="${esc(v)}"></label>`;}
+function renderCities(){const m=P.mode;
+  $('#cities').innerHTML=P.cities.map((c,i)=>{const b=`cities.${i}.`;const sel=TB.sellable(c);const seatSum=c.tiers.reduce((s,t)=>s+num(t.seats),0);
+  return`<div class="city" data-ci="${i}">
+  <div class="city-h"><h3 style="margin:0">${esc(c.name)||'도시'} <span class="pill">판매 가능 ${sel.toLocaleString()}석</span></h3>
+   <span>${m==='B'?`<select data-k="${b}route" data-re="1" aria-label="경로"><option value="direct"${c.route==='direct'?' selected':''}>직접 제작</option><option value="resale"${c.route==='resale'?' selected':''}>로컬 리세일</option></select>`:''}
+   <button class="btn sm" data-act="delCity" data-i="${i}">도시 삭제</button></span></div>
+  <div class="grid" style="margin-top:10px">${fld('도시',b+'name')}${fld('공연장',b+'venue')}${fld('통화',b+'currency')}${fld('환율 (1현지→KRW)',b+'fx','number')}
+   ${fld('공연장 수용',b+'capacity','number')}${fld('프로덕션 킬',b+'kills','number')}${fld('홀드',b+'holds','number')}${fld('초대',b+'comps','number')}
+   <label class="f">수요 근거 등급<select data-k="${b}evidence"><option${c.evidence==='A'?' selected':''}>A</option><option${c.evidence==='B'?' selected':''}>B</option><option${c.evidence==='C'?' selected':''}>C</option></select></label>
+   ${fld('수요 근거 메모',b+'evidenceNote')}</div>
+  <h3>티켓 등급</h3><div class="scroll"><table><thead><tr><th>등급</th><th class="num">좌석</th><th class="num">가격</th><th class="num">점유율 %</th><th></th></tr></thead><tbody>
+   ${c.tiers.map((t,j)=>`<tr><td><input data-k="${b}tiers.${j}.name" value="${esc(t.name)}" aria-label="등급명"></td><td><input type="number" data-k="${b}tiers.${j}.seats" value="${esc(t.seats)}" aria-label="좌석"></td><td><input type="number" data-k="${b}tiers.${j}.price" value="${esc(t.price)}" aria-label="가격"></td><td><input type="number" data-k="${b}tiers.${j}.occ" value="${esc(t.occ)}" aria-label="점유율"></td><td><button class="btn sm" data-act="delTier" data-i="${i}" data-j="${j}" aria-label="등급 삭제">×</button></td></tr>`).join('')}
+   </tbody></table></div><button class="btn sm" data-act="addTier" data-i="${i}">등급 추가</button>
+   <span class="warn" data-seatwarn="${i}">${seatSum!==sel?` 등급 좌석 합 ${seatSum.toLocaleString()} ≠ 판매 가능 ${sel.toLocaleString()}`:''}</span>
+  <h3>세금 · 수수료</h3><div class="grid">
+   <label class="chk"><input type="checkbox" data-k="${b}taxInclusive">가격에 세금 포함</label>${fld('티켓세 %',b+'taxRate','number')}${fld('예매 수수료 % (프로모터 부담)',b+'ticketFeePct','number')}${fld('카드 수수료 %',b+'cardFeePct','number')}${fld('시설료/장 (프로모터 부담)',b+'facilityFeePerTicket','number')}
+   <label class="f">세금 근거${tagSel(b+'taxTag',c.taxTag)}</label></div>
+  <h3>부대수입</h3><div class="grid">${fld('머ch 순수익/관객',b+'merchNetPerHead','number')}${fld('VIP 패키지 구매율 %',b+'vipAttachPct','number')}${fld('VIP 패키지 순수익/건',b+'vipNetPerPkg','number')}${fld('스폰서십',b+'sponsorship','number')}</div>
+  ${c.route==='resale'&&m==='B'?`<h3>리세일 조건 (로컬 바이어)</h3><div class="grid">${fld('바이어 MG (현지통화)',b+'resaleMG','number')}${fld('바이어 측 WHT %',b+'resaleWhtPct','number')}${fld('중개·부대비용',b+'resaleCosts','number')}${fld('환전비용 %',b+'fxCostPct','number')}</div>
+   <p class="note">아래 비용은 바이어의 손익 검증용입니다. 바이어 MG가 바이어 손익분기를 넘으면 회수 리스크로 표시됩니다.</p>`:''}
+  <h3>비용 ${c.route==='resale'&&m==='B'?'(바이어 추정)':''}</h3><div class="scroll"><table><thead><tr><th>항목</th><th class="num">금액</th><th>근거</th><th></th></tr></thead><tbody>
+   ${c.costs.map((x,j)=>`<tr><td><input data-k="${b}costs.${j}.label" value="${esc(x.label)}" aria-label="비용 항목"></td><td><input type="number" data-k="${b}costs.${j}.amount" value="${esc(x.amount)}" aria-label="금액"></td><td>${tagSel(b+'costs.'+j+'.tag',x.tag)}</td><td><button class="btn sm" data-act="delCost" data-i="${i}" data-j="${j}" aria-label="비용 삭제">×</button></td></tr>`).join('')}
+   </tbody></table></div><button class="btn sm" data-act="addCost" data-i="${i}">비용 추가</button>
+  <div class="grid" style="margin-top:10px">${fld('변동비/티켓',b+'varCostPerTicket','number')}${fld('마케팅',b+'marketing','number')}${fld('오버헤드 배분',b+'overhead','number')}${fld('보험',b+'insurance','number')}${fld('예비비 % (고정비)',b+'contingencyPct','number')}${fld('아티스트 항공·호텔 (프로모터 부담)',b+'artistHospitality','number')}</div>
+  <h3>아티스트 딜</h3><div class="grid">
+   ${m==='B'?(c.route==='direct'?fld('도시 배분 MG (현지통화)',b+'mgAllocLocal','number'):''):fld(m==='A'?'오퍼 개런티':'아티스트 개런티',b+'guarantee','number')}
+   <label class="f">개런티 기준<select data-k="${b}dealBasis"><option value="gross"${c.dealBasis==='gross'?' selected':''}>Gross</option><option value="net"${c.dealBasis==='net'?' selected':''}>Net of WHT (그로스업)</option></select></label>
+   ${fld('공연지 WHT %',b+'whtPct','number')}${fld('Versus % (0=없음)',b+'versusPct','number')}${fld('프로모터 이익 공제 % (비용 대비)',b+'promoterAllowancePct','number')}${fld('목표 이익 % (매출 대비)',b+'targetProfitPct','number')}
+   ${m==='A'?fld('에이전시 커미션 %',b+'agencyCommissionPct','number')+fld('아티스트 측 부담 비용',b+'artistSideCosts','number'):''}</div>
+  </div>`;}).join('');bindAll($('#cities'));}
+$('#bAddCity').onclick=()=>{P.cities.push(newCity('도시 '+(P.cities.length+1)));renderAll();markDirty();};
+$('#cities').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const c=P.cities[+b.dataset.i];const j=+b.dataset.j;
+  switch(b.dataset.act){case'delCity':if(P.cities.length<2){toast('도시는 최소 1개 필요합니다');return;}P.cities.splice(+b.dataset.i,1);break;
+   case'addTier':c.tiers.push({name:'등급',seats:0,price:0,occ:60});break;case'delTier':c.tiers.splice(j,1);break;
+   case'addCost':c.costs.push({label:'비용',amount:0,tag:'U'});break;case'delCost':c.costs.splice(j,1);break;}
+  renderAll();markDirty();});
+
+function renderTerms(){$('#termsBody').innerHTML=P.terms.map((t,i)=>`<tr><td>${esc(t.item)}</td><td><input data-k="terms.${i}.value" value="${esc(t.value)}" aria-label="${esc(t.item)}"></td><td>${tagSel('terms.'+i+'.status',t.status)}</td></tr>`).join('');
+  const who=P.mode==='A'?P.cities:P.cities.filter(c=>c.route==='resale');
+  $('#kycBox').innerHTML=who.map(c=>{const i=P.cities.indexOf(c);return`<div class="city"><b>${esc(c.name)} ${P.mode==='B'?'바이어':'프로모터'}</b>
+   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${TB.KYC.map(q=>`<label class="chk"><input type="checkbox" data-k="cities.${i}.kyc.${q.id}" data-yes="1">${esc(q.label)}</label>`).join('')}</div>
+   <p class="note" style="margin:8px 0 4px">레드플래그 (해당 시 체크)</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${TB.RED.map(q=>`<label class="chk"><input type="checkbox" data-k="cities.${i}.kyc.${q.id}" data-yes="1">${esc(q.label)}</label>`).join('')}</div></div>`;}).join('');
+  for(const el of $$('#kycBox [data-yes]'))el.checked=getK(P,el.dataset.k)==='yes';}
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.yes){setK(P,el.dataset.k,el.checked?'yes':'');recompute();markDirty();}},true);
+
+function renderScen(){$('#scenBody').innerHTML=Object.keys(TB.SCEN).map(k=>{const b='scenarios.'+k+'.';return`<tr><td>${esc(TB.SCEN[k].label)}</td>${['occFactor','priceFactor','fxFactor','overrunPct'].map(f=>`<td><input type="number" step="0.01" data-k="${b+f}" aria-label="${f}"></td>`).join('')}</tr>`;}).join('');bindAll($('#scenBody'));}
+function renderSrc(){$('#srcBody').innerHTML=P.sources.map((s,i)=>{const b='sources.'+i+'.';return`<tr><td><input data-k="${b}item" aria-label="항목"></td><td><input data-k="${b}value" aria-label="값"></td><td>${tagSel(b+'tag',s.tag)}</td><td><select data-k="${b}grade" aria-label="등급"><option>A</option><option>B</option><option>C</option><option>-</option></select></td><td><input data-k="${b}url" aria-label="URL"></td><td><input type="date" data-k="${b}date" aria-label="확인일"></td><td><button class="btn sm" data-del="${i}" aria-label="행 삭제">×</button></td></tr>`;}).join('')||'<tr><td colspan="7" class="note">아직 기록이 없습니다. 환율·세율·견적·과거 판매 실적부터 적으세요.</td></tr>';bindAll($('#srcBody'));}
+$('#bAddSrc').onclick=()=>{P.sources.push({item:'',value:'',tag:'A',grade:'-',url:'',date:today()});renderSrc();markDirty();};
+$('#srcBody').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;P.sources.splice(+b.dataset.del,1);renderSrc();markDirty();};
+function renderGates(){$('#gateBox').innerHTML=GATES.map(([k,l])=>`<label class="chk"><input type="checkbox" data-k="gates.${k}">${esc(l)}</label>`).join('');bindAll($('#gateBox'));}
+function renderHistory(){$('#history').innerHTML=(P.history||[]).slice(-5).reverse().map(h=>`<div>${esc(h.version)} · ${esc(h.date)} · ${esc(h.note)}</div>`).join('');}
+$('#changeNote').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const note=e.target.value.trim();if(!note)return;
+  const m=/v(\d+)\.(\d+)/.exec(P.version||'v0.0')||[0,0,0];P.version='v'+m[1]+'.'+(+m[2]+1);P.history=(P.history||[]).concat({version:P.version,date:today(),note});
+  e.target.value='';bindAll($('#s-basic'));renderHistory();markDirty();toast(P.version+' 이력에 남겼습니다');});
+
+// ---------- analysis ----------
+function analyze(){const r=TB.run(P);const b=r.scen.base,c=r.scen.conservative;const risks=[];let v='cond',why='';
+  const empty=P.mode==='A'?!num(P.cities[0].guarantee)||!b.cities[0].pnl.rev.tickets:!b.cities.some(x=>x.route==='resale'?num(x.city.resaleMG):x.pnl.rev.tickets);
+  if(empty)return{r,v:'none',why:P.mode==='A'?'오퍼 개런티와 티켓 등급(좌석·가격·점유율)을 입력하세요.':'도시 티켓 등급 또는 리세일 MG를 입력하세요.',risks:[],allRisks:[],gatesOk:false};
+  const gatesOk=GATES.every(([k])=>P.gates&&P.gates[k]);
+  const uCount=P.cities.reduce((s,ci)=>s+ci.costs.filter(x=>x.tag==='U'&&num(x.amount)===0).length+(ci.taxTag==='U'?1:0),0)+(P.mode==='A'?P.terms.filter(t=>t.status==='U').length:0);
+  if(P.mode==='A'){const ci=b.cities[0],cc=c.cities[0];const k=r.kyc[0]||{redFlags:[],ok:0,total:6};
+    const pb=ci.pnl.profit,pc=cc.pnl.profit;
+    if(k.redFlags.length>=2||pb<0){v='no';why=pb<0?'기본 시나리오에서도 프로모터가 손실 — 지급 불이행·취소 위험이 큽니다.':'레드플래그 2개 이상.';}
+    else if(pc>=0&&k.ok>=5&&!k.redFlags.length){v='go';why='보수 시나리오에서도 프로모터 손익이 버티고 KYC가 충족됩니다.';}
+    else{v='cond';why='기본 시나리오는 성립하지만 '+(pc<0?'보수 시나리오에서 프로모터 손실':'KYC 미충족')+' — 조건부.';}
+    if(pc<0)risks.push(`보수 시나리오 프로모터 손실 ${loc(pc,ci.city.currency)} → 계약금 비중·지급 시점 강화 필요`);
+    if(k.redFlags.length)risks.push('레드플래그: '+k.redFlags.join(', '));
+    if(k.ok<k.total)risks.push(`KYC ${k.ok}/${k.total} 확인 — 미확인 항목 먼저 검증`);
+  }else{const bad=b.cities.filter(x=>x.route!=='resale'&&(x.bep.unreachable||x.bep.occ>1));
+    if(b.profitPreTax<0){v='no';why='기본 시나리오 세전 손실.';}
+    else if(c.profitPreTax>=0&&!bad.length){v='go';why='보수 시나리오에서도 세전 이익.';}
+    else{v='cond';why='기본 시나리오만 이익 — 보수 시나리오 손실'+(bad.length?', 일부 도시 BEP 100% 초과':'')+'.';}
+    for(const x of b.cities){if(x.route==='resale'){if(!x.resale.buyerViable)risks.push(`${x.city.name}: 바이어 MG가 바이어 손익 상한 초과 → 회수 리스크`);continue;}
+      const cons=c.cities.find(y=>y.city.id===x.city.id);const consOcc=cons.pnl.rev.tickets/Math.max(1,x.city.tiers.reduce((s,t)=>s+num(t.seats),0));
+      if(x.bep.unreachable||x.bep.occ>1)risks.push(`${x.city.name}: BEP 점유율 100% 초과 — 개런티/MG 축소 또는 제외 검토`);
+      else if(x.bep.occ>consOcc)risks.push(`${x.city.name}: BEP ${pct(x.bep.occ)}가 보수 시나리오 점유율 ${pct(consOcc)}보다 높음`);
+      if(x.city.evidence==='C')risks.push(`${x.city.name}: 수요 근거 C등급 — 확정 오퍼 근거로 부족`);}
+    if(b.cf.peakFunding>0)risks.push(`최대 자금소요 ${krw(b.cf.peakFunding)} — 계약금 일정 협상 또는 조달 확보 필요`);
+  }
+  if(uCount)risks.push(`미확인[U] 항목 ${uCount}개 — 수치 신뢰도 낮음`);
+  if(!gatesOk)risks.push('의사결정 게이트 미충족 — 확정 오퍼 불가');
+  return{r,v,why,risks:risks.slice(0,3),allRisks:risks,gatesOk};}
+
+function recompute(){if(!P)return;R=analyze();const{r,v,why}=R;const b=r.scen.base,c=r.scen.conservative;
+  const V=$('#verdict');V.className='verdict '+({go:'v-go',cond:'v-cond',no:'v-no',none:''}[v]);V.textContent={go:'GO',cond:'CONDITIONAL',no:'NO-GO',none:'입력 대기'}[v];
+  $('#qsTitle').textContent=`Quick Screen · ${P.mode} · ${P.version||''}${R.gatesOk?'':' · 게이트 미충족'}`;
+  $('#why').textContent=why;
+  let k=[];
+  if(P.mode==='A'){const ci=b.cities[0],cc=c.cities[0],cur=ci.city.currency;const ceil=ci.city.dealBasis==='net'?cc.ceiling.maxNet:cc.ceiling.maxGross;
+    k=[['아티스트 순수령 (개런티 기준)',loc(ci.netToArtist.net,cur),ci.netToArtist.net<0],['프로모터 손익 (기본)',loc(ci.pnl.profit,cur),ci.pnl.profit<0],['프로모터 BEP 점유율',ci.bep.unreachable?'도달 불가':pct(ci.bep.occ),ci.bep.unreachable||ci.bep.occ>1],['시장 지지 개런티 상한 (보수)',loc(ceil,cur),ceil<num(ci.city.guarantee)]];
+    if(ci.pnl.artist.versusHit)k.push(['Versus 발동 지급액',loc(ci.pnl.artist.payout,cur),false]);
+  }else{const d=b.cities.filter(x=>x.route!=='resale');const worst=d.reduce((m,x)=>Math.max(m,x.bep.unreachable?9:x.bep.occ),0);
+    k=[['세전 손익 (기본)',krw(b.profitPreTax),b.profitPreTax<0],['세전 손익 (보수)',krw(c.profitPreTax),c.profitPreTax<0],['최고 BEP 점유율',d.length?(worst>=9?'도달 불가':pct(worst)):'—',worst>1],['최대 자금소요',krw(b.cf.peakFunding),false]];
+    if(P.mode==='B'){const ceilSum=c.cities.filter(x=>x.route==='direct').reduce((s,x)=>s+(x.city.dealBasis==='net'?x.ceiling.maxNet:x.ceiling.maxGross)*x.fx,0);k.push(['직접 도시 MG 상한 합 (보수)',krw(ceilSum),false]);}
+    const inv=b.inv;k.push(['투자자 MOIC (기본)',inv.moic==null?'—':inv.moic.toFixed(2)+'x',inv.moic!=null&&inv.moic<1]);}
+  $('#kpis').innerHTML=k.map(([l,val,bad])=>`<div class="kpi"><span>${esc(l)}</span><b class="${bad?'neg':''}">${val}</b></div>`).join('');
+  $('#risks').innerHTML=R.risks.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>주요 리스크 없음 — 근거 대장과 게이트를 마저 채우세요.</li>';
+  // scenario bars
+  const keys=Object.keys(r.scen);const vals=keys.map(k=>P.mode==='A'?r.scen[k].cities[0].pnl.profit*r.scen[k].cities[0].fx:r.scen[k].profitPreTax);
+  const mx=Math.max(1,...vals.map(Math.abs));
+  $('#scenRows').innerHTML=keys.map((k,i)=>{const x=vals[i];const w=Math.abs(x)/mx*50;return`<div class="r"><span>${esc(r.scen[k].sc.label)}</span><div class="track"><i style="left:${x<0?50-w:50}%;width:${w}%;background:${x<0?'var(--pink)':'var(--ink)'}"></i><span class="zero" style="left:50%"></span></div><span class="val ${x<0?'neg':''}">${krw(x)}</span></div>`;}).join('')
+   +(P.mode==='A'?'<p class="note" style="margin:4px 0 0">A 모드: 프로모터 측 손익(원화 환산)</p>':'');
+  drawCash();renderCashTable();renderRes();}
+
+const cashSvg=$('#cashSvg');
+function drawCash(){if(!R)return;const A=P.mode==='A';$('#cashFig').hidden=A;$('#aBreak').hidden=!A;$('#fig2T').textContent=A?'오퍼 개런티 → 아티스트 순수령 (기본, 현지통화)':'월별 누적 현금 (기본 시나리오, 금융비용 전)';
+  if(A){const x=R.r.scen.base.cities[0],n=x.netToArtist,cur=x.city.currency,G=num(x.city.guarantee);const it=[['개런티',G],['WHT',-n.wht],['커미션',-n.commission],['자체 비용',-n.artistSideCosts],['순수령',n.net]];const mx=Math.max(1,...it.map(a=>Math.abs(a[1])));
+   $('#aBreak').innerHTML=it.map(([l,v])=>`<div class="r"><span>${esc(l)}</span><div class="track"><i style="left:0;width:${Math.abs(v)/mx*100}%;background:${v<0?'var(--pink)':'var(--ink)'}"></i></div><span class="val ${v<0?'neg':''}">${loc(v,cur)}</span></div>`).join('')+(x.pnl.artist.versusHit?`<p class="note">Versus 발동 시 지급액 ${loc(x.pnl.artist.payout,cur)} (기본 시나리오)</p>`:'')+`<p class="note">Net 딜이면 WHT는 프로모터가 그로스업으로 부담합니다.</p>`;}const rows=R.r.scen.base.cf.rows;const W=cashSvg.clientWidth,H=cashSvg.clientHeight;if(!W||!H)return;
+  if(P.mode==='A')return;
+  const ys=rows.map(r=>r.cum);const lo=Math.min(0,...ys),hi=Math.max(0,...ys);const pad={l:8,r:8,t:14,b:22};
+  const x=i=>pad.l+(W-pad.l-pad.r)*(rows.length<2?0:i/(rows.length-1));const y=v=>pad.t+(H-pad.t-pad.b)*(hi===lo?.5:(hi-v)/(hi-lo));
+  const pts=rows.map((r,i)=>`${x(i).toFixed(1)},${y(r.cum).toFixed(1)}`).join(' ');const mi=ys.indexOf(Math.min(...ys));
+  const narrow=W<520;
+  cashSvg.innerHTML=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" opacity=".35"/>
+   <polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+   ${rows.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.cum)}" r="3.5" fill="${r.cum<0?'#ff2e7e':'var(--ink)'}"/>`).join('')}
+   ${ys[mi]<0?`<text x="${Math.min(W-90,Math.max(4,x(mi)-40))}" y="${Math.min(H-pad.b-4,y(ys[mi])+16)}" font-size="12" fill="#ff2e7e">최대 소요 ${krw(-ys[mi])}</text>`:''}
+   ${rows.map((r,i)=>(!narrow||i%2===0)?`<text x="${x(i)}" y="${H-6}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".7">M${r.m}</text>`:'').join('')}`;}
+new ResizeObserver(drawCash).observe($('#cashFig'));
+
+function renderCashTable(){const rows=R.r.scen.base.cf.rows;if(P.mode==='A'){$('#cashTable').innerHTML='<tr><td class="note">A 모드에는 현금 일정이 필요하지 않습니다.</td></tr>';return;}
+  $('#cashTable').innerHTML=`<thead><tr><th>월</th><th>내역</th><th class="num">순현금</th><th class="num">누적</th></tr></thead><tbody>`+rows.map(r=>`<tr><td>M${r.m}</td><td>${r.items.map(i=>esc(i.label)+' '+krw(i.amt)).join('<br>')||'—'}</td><td class="num ${r.net<0?'neg':''}">${krw(r.net)}</td><td class="num ${r.cum<0?'neg':''}">${krw(r.cum)}</td></tr>`).join('')+'</tbody>';}
+
+function renderRes(){const r=R.r;const keys=Object.keys(r.scen);let h='';
+  h+=`<h3>도시별 (기본 시나리오, 현지통화)</h3><div class="scroll"><table><thead><tr><th>도시</th><th>경로</th><th class="num">판매 티켓</th><th class="num">GBOR</th><th class="num">세금</th><th class="num">수수료</th><th class="num">NBOR</th><th class="num">부대수입</th><th class="num">비아티스트 비용</th><th class="num">아티스트 비용</th><th class="num">손익</th><th class="num">BEP</th><th class="num">MG 상한 보수 G/N</th></tr></thead><tbody>`;
+  r.scen.base.cities.forEach((x,i)=>{const c=x.city,cur=c.currency,p=x.pnl,cc=r.scen.conservative.cities[i];
+   h+=`<tr><td>${esc(c.name)}</td><td>${x.route==='resale'?'리세일':'직접'}</td><td class="num">${Math.round(p.rev.tickets).toLocaleString()}</td><td class="num">${loc(p.rev.gbor,'')}</td><td class="num">${loc(p.rev.tax,'')}</td><td class="num">${loc(p.rev.fees,'')}</td><td class="num">${loc(p.rev.nbor,'')}</td><td class="num">${loc(p.rev.anc,'')}</td><td class="num">${loc(p.cost.total,'')}</td><td class="num">${loc(p.artist.cost,'')}</td><td class="num ${p.profit<0?'neg':''}">${loc(p.profit,cur)}</td><td class="num">${x.bep.unreachable?'도달 불가':pct(x.bep.occ)}</td><td class="num">${loc(cc.ceiling.maxGross,'')} / ${loc(cc.ceiling.maxNet,'')}</td></tr>`;});
+  h+='</tbody></table></div><p class="note">리세일 도시의 손익 열은 바이어 기준 추정입니다. Tide Bridge 수익은 아래 시나리오 표에 반영됩니다.</p>';
+  h+=`<h3>시나리오 비교 (KRW)</h3><div class="scroll"><table><thead><tr><th>시나리오</th><th class="num">금융비용 전</th><th class="num">이자</th><th class="num">세전 손익</th><th class="num">최대 자금소요</th><th class="num">투자금</th><th class="num">투자자 분배</th><th class="num">MOIC</th><th class="num">연환산 IRR</th></tr></thead><tbody>`+
+   keys.map(k=>{const s=r.scen[k],i=s.inv;return`<tr><td>${esc(s.sc.label)}</td><td class="num">${krw(s.tourProfitPreFin)}</td><td class="num">${krw(s.interest)}</td><td class="num ${s.profitPreTax<0?'neg':''}">${krw(s.profitPreTax)}</td><td class="num">${krw(s.cf.peakFunding)}</td><td class="num">${krw(i.principal)}</td><td class="num">${krw(i.distributions)}</td><td class="num">${i.moic==null?'—':i.moic.toFixed(2)+'x'}</td><td class="num">${i.irrAnnual==null?'—':pct(i.irrAnnual)+(i.shortProject?' (참고)':'')}</td></tr>`;}).join('')+'</tbody></table></div>';
+  if(P.mode==='A'){const x=r.scen.base.cities[0],n=x.netToArtist,cur=x.city.currency;
+   h+=`<h3>아티스트 측 순수령 (기본)</h3><div class="scroll"><table><tbody><tr><td>수령액 (WHT 후)</td><td class="num">${loc(n.received,cur)}</td></tr><tr><td>WHT</td><td class="num">${loc(n.wht,cur)}</td></tr><tr><td>에이전시 커미션</td><td class="num">${loc(n.commission,cur)}</td></tr><tr><td>아티스트 측 비용</td><td class="num">${loc(n.artistSideCosts,cur)}</td></tr><tr><td><b>순수령</b></td><td class="num"><b>${loc(n.net,cur)}</b></td></tr><tr><td>순수령 원화 (기본 환율)</td><td class="num">${krw(n.net*x.fx)}</td></tr><tr><td>순수령 (보수 환율 스트레스)</td><td class="num">${loc(r.scen.conservative.cities[0].netToArtist.netStressed,cur)}</td></tr></tbody></table></div>`;}
+  $('#resBox').innerHTML=h;}
+
+// ---------- generation ----------
+const DOCS=[
+ {id:'internal',name:'내부 검토 보고서',desc:'Quick Screen + 근거·가정·리스크·게이트. 국문.',ext:'md'},
+ {id:'offer',name:'영문 오퍼시트 · 카운터오퍼',desc:'A: 프로모터에 보낼 카운터오퍼. B/C: 권리자에게 보낼 오퍼시트. 영문, 초안.',ext:'md'},
+ {id:'investor',name:'투자 제안서',desc:'투자 구조·워터폴·시나리오·리스크. 국문.',ext:'md'},
+ {id:'deck',name:'슬라이드 덱',desc:'발표용 16:9 요약 덱. HTML로 다운로드.',ext:'html'}];
+function renderGenCards(){$('#genCards').innerHTML=DOCS.map(d=>{const has=P.docs&&P.docs[d.id];return`<div class="card"><b>${esc(d.name)}</b><p>${esc(d.desc)}</p>${has?`<p>마지막 생성 ${esc(has.version||'')} · ${esc(has.date||'')}</p>`:''}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto"><button class="btn hot sm" data-gen="${d.id}" ${sample?'':'disabled'}>생성</button>${has?`<button class="btn sm" data-show="${d.id}">열기</button>`:''}</div></div>`;}).join('')+(sample?'':'<p class="note">이 화면에서는 문서 생성을 쓸 수 없습니다.</p>');}
+$('#genCards').onclick=e=>{const g=e.target.closest('[data-gen]'),s=e.target.closest('[data-show]');if(g)generate(g.dataset.gen);if(s){shown=s.dataset.show;renderOut();}};
+let shown=null;
+
+function summary(){const r=R.r;const out={project:{name:P.name,artist:P.artist,mode:P.mode,modeLabel:{A:'Inbound offer review (agency side)',B:'Outbound rights acquisition/resale',C:'Korea inbound concert'}[P.mode],contractingEntity:P.entity,version:P.version,date:today()},
+  verdict:{code:R.v,reason:R.why,topRisks:R.allRisks,gatesMet:Object.fromEntries(GATES.map(([k,l])=>[l,!!(P.gates&&P.gates[k])]))},
+  cities:P.cities.map((c,i)=>{const b=r.scen.base.cities[i],cs=r.scen.conservative.cities[i],u=r.scen.upside.cities[i];return{name:c.name,venue:c.venue,currency:c.currency,fxToKRW:c.fx,route:b.route,
+   capacity:c.capacity,sellable:TB.sellable(c),demandEvidenceGrade:c.evidence,demandNote:c.evidenceNote,tiers:c.tiers,taxInclusive:c.taxInclusive,taxRate:c.taxRate,taxTag:c.taxTag,
+   deal:{guarantee:c.guarantee,basis:c.dealBasis,whtPct:c.whtPct,versusPct:c.versusPct,promoterAllowancePct:c.promoterAllowancePct,mgAllocLocal:c.mgAllocLocal,resaleMG:c.resaleMG},
+   costs:c.costs.map(x=>({item:x.label,amount:x.amount,tag:x.tag})),
+   base:{tickets:Math.round(b.pnl.rev.tickets),GBOR:Math.round(b.pnl.rev.gbor),NBOR:Math.round(b.pnl.rev.nbor),ancillary:Math.round(b.pnl.rev.anc),nonArtistCosts:Math.round(b.pnl.cost.total),artistCost:Math.round(b.pnl.artist.cost),versusTriggered:b.pnl.artist.versusHit,profit:Math.round(b.pnl.profit)},
+   profitConservative:Math.round(cs.pnl.profit),profitUpside:Math.round(u.pnl.profit),bepOccupancy:b.bep.unreachable?'unreachable':+(b.bep.occ*100).toFixed(1),
+   mgCeilingConservative:{gross:Math.round(cs.ceiling.maxGross),net:Math.round(cs.ceiling.maxNet)},mgCeilingBase:{gross:Math.round(b.ceiling.maxGross),net:Math.round(b.ceiling.maxNet)},
+   netToArtist:b.netToArtist?Object.fromEntries(Object.entries(b.netToArtist).map(([k,v])=>[k,Math.round(v)])):undefined,
+   resale:b.resale?{collectKRW:Math.round(b.resale.collectKRW),costsKRW:Math.round(b.resale.costsKRW),buyerViable:b.resale.buyerViable}:undefined,
+   kyc:P.mode==='A'||b.route==='resale'?{checked:TB.KYC.filter(q=>c.kyc[q.id]==='yes').map(q=>q.label),redFlags:TB.RED.filter(q=>c.kyc[q.id]==='yes').map(q=>q.label)}:undefined};}),
+  acquisition:P.mode==='B'?P.acq:undefined,
+  scenarios:Object.fromEntries(Object.entries(r.scen).map(([k,s])=>[s.sc.label,{definition:{occFactor:s.sc.occFactor,priceFactor:s.sc.priceFactor,fxFactor:s.sc.fxFactor,overrunPct:s.sc.overrunPct},profitPreFinancingKRW:Math.round(s.tourProfitPreFin),interestKRW:Math.round(s.interest),profitPreTaxKRW:Math.round(s.profitPreTax),peakFundingKRW:Math.round(s.cf.peakFunding),
+    investor:{principalKRW:Math.round(s.inv.principal),distributionsKRW:Math.round(s.inv.distributions),moic:s.inv.moic&&+s.inv.moic.toFixed(2),irrAnnualPct:s.inv.irrAnnual==null?null:+(s.inv.irrAnnual*100).toFixed(1),months:s.inv.months,shortProjectIrrIsReferenceOnly:s.inv.shortProject}}])),
+  investorTerms:P.investor,timeline:P.timeline,offerTerms:P.mode==='A'?P.terms:undefined,sources:P.sources};
+  return JSON.stringify(out);}
+const RULES=`You write for Tide Bridge (Korean live-IP agency). Hard rules:
+- Use ONLY the numbers and facts in DATA. Never invent attendance, quotes, rates, contacts, artist facts or market facts. Missing → write "[U] 미확인" (Korean docs) or "[TBC]" (English docs).
+- Keep the source tags: V verified, Q written quote, A assumption, U unknown. Call assumptions assumptions. Forecasts are never guarantees.
+- Equity investor shares are distributions, not costs. For projects under 12 months lead with MOIC and absolute profit; IRR only as reference.
+- Recommended offer ceilings use the CONSERVATIVE scenario.
+- Never claim a deal is signed, confirmed or authorized unless DATA says so. Do not assume treaty relief for performer income (OECD Art.17 lets the performance country tax it).
+- Money: KRW amounts as 억/만 원 in Korean docs; local currency with ISO code.`;
+function promptFor(id){const D='DATA (JSON):\n'+summary();
+ if(id==='internal')return`${RULES}\n\nWrite an internal deal review report in Korean Markdown. Structure:\n# 제목 (프로젝트명 · 버전 · 날짜)\n## 1. 결론 (Go/Conditional/No-go, 한 줄 이유)\n## 2. 핵심 수치 (표: 항목 | 기본 | 보수 | 상향, 근거 태그 포함)\n## 3. 도시별 손익과 BEP\n## 4. 리스크 Top 3와 대응\n## 5. 근거·가정 대장 요약 (미확인 항목 명시)\n## 6. 의사결정 게이트 현황\n## 7. 다음 액션 (1~3개)\nConcise, decisive, no filler.\n\n${D}`;
+ if(id==='offer')return P.mode==='A'?`${RULES}\n\nWrite in ENGLISH Markdown a counter-offer package from Tide Bridge (artist-side agency) to the local promoter:\n1) "# Counter-Proposal" short email body: thanks, points accepted, requested changes in priority order (deposit size/timing, WHT gross-up, balance before departure, rider/hospitality bearer, backend, cancellation) each with one-line rationale grounded in DATA, offer validity.\n2) "## Proposed Terms" table: Term | Promoter Offer | Our Proposal. Use the offer terms in DATA; unknown → [TBC].\nInclude "Subject to contract and artist approval." and a validity date placeholder [TBC]. DRAFT only.\n\n${D}`
+  :`${RULES}\n\nWrite in ENGLISH Markdown an offer sheet from Tide Bridge (buyer/promoter) to the artist's rights holder. Sections: Artist / Territory / Date(s) & Venue(s) / Guarantee (state gross or net of WHT, currency; recommend at or below the CONSERVATIVE MG ceiling in DATA) / Backend or bonus / Deposit schedule / Balance timing / Taxes & gross-up / Production & rider / Hospitality & travel / Visas / Merchandise & VIP packages / Sponsorship & media rights / Radius & exclusivity / Cancellation & force majeure / Insurance / Offer validity [TBC] / "Subject to contract". Use a two-column table. Then a short cover email. DRAFT only.\n\n${D}`;
+ if(id==='investor')return`${RULES}\n\nWrite an investor proposal in Korean Markdown:\n# 제목\n## 1. 투자 요약 (투자금, 기간, 구조, 기본 시나리오 MOIC)\n## 2. 프로젝트 개요 (아티스트·도시·일정, 미확인 표시)\n## 3. 수익 구조 (매출 흐름 GBOR→NBOR→손익)\n## 4. 자금 소요와 집행 일정 (최대 자금소요, 월별 핵심)\n## 5. 투자자 워터폴 (원금 → 우선수익 → 배분)\n## 6. 시나리오별 수익 (표: 보수/기본/상향 — 세전손익, 투자자 분배, MOIC, IRR(참고))\n## 7. 리스크와 완화 방안\n## 8. 진행 조건 (게이트)\nEnd with one line: 본 자료의 수치는 가정에 기반한 추정이며 수익을 보장하지 않습니다.\n\n${D}`;
+ return`${RULES}\n\nCreate a Korean presentation deck (8 to 11 slides) summarizing this deal for ${P.mode==='A'?'internal decision':'investors and partners'}. Reply with only JSON: {"title": string, "slides": [{"kicker": string (short section label), "title": string (the finding, max 12 words), "bullets": [string, up to 4, each under 18 words], "metric": {"label": string, "value": string} or null}]}. First slide is the cover with project name and date; last slide is next steps. Every number must come from DATA.\n\n${D}`;}
+
+async function generate(id){if(!sample||!R)return;await save();const proj=P;if(genCtl)genCtl.abort();genCtl=new AbortController();const ctl=genCtl;shown=id;
+ const d=DOCS.find(x=>x.id===id);const out=$('#out');
+ out.innerHTML=`<div class="tools"><b>${esc(d.name)}</b><span class="note" id="gstate">생각 중… (보통 30초~2분)</span><button class="btn sm" id="gStop">중지</button></div><div class="stream" id="gstream"></div>`;
+ $('#gStop').onclick=()=>ctl.abort();out.scrollIntoView({behavior:'smooth',block:'start'});$$('[data-gen]').forEach(b=>b.disabled=true);
+ try{let content;
+  if(id==='deck'){const j=await sample.json(promptFor(id),{modelTier:'complex',signal:ctl.signal,cache:false,onText:({text})=>{$('#gstate').textContent='작성 중…';$('#gstream').textContent=text.slice(-400);}});
+   if(!j||!Array.isArray(j.slides))throw{code:'invalid_json'};content=JSON.stringify({title:String(j.title||P.name),slides:j.slides.slice(0,14)});}
+  else{const res=await sample(promptFor(id),{modelTier:'complex',signal:ctl.signal,cache:false,onText:({text})=>{$('#gstate').textContent='작성 중…';$('#gstream').textContent=text;}});
+   content=res.text;if(res.truncated)toast('답변이 중간에 끊겼습니다. 다시 생성해 보세요.');}
+  const rec={type:id,content,version:proj.version,date:today(),at:Date.now()};proj.docs[id]=rec;
+  try{if(db)await db.collection('projects').doc(proj.id).collection('docs').doc(id).set(rec);else{const a=lsAll();const x=a[proj.id]||clone(proj);x.docsLocal=Object.assign(x.docsLocal||{},{[id]:rec});a[proj.id]=x;localStorage.setItem(LS,JSON.stringify(a));}}catch(e){toast('문서 저장 실패 — 화면에는 남아 있습니다');}
+  if(P===proj){renderGenCards();renderOut();}toast(d.name+' 생성 완료');
+ }catch(e){const m={cancelled:'중지했습니다.',not_granted:'Claude 사용이 허용되지 않았습니다.',rate_limited:'요청이 많습니다. 잠시 후 다시 시도하세요.',invalid_json:'덱 형식을 읽지 못했습니다. 다시 생성해 보세요.',refused:'Claude가 이 요청을 거절했습니다.',session_expired:'다시 로그인해 주세요.',bad_password:'비밀번호가 틀렸거나 서버에 APP_PASSWORD가 설정되지 않았습니다.'}[e&&e.code]||'생성 중 오류가 났습니다. 다시 시도하세요.';
+  const st=$('#gstate');if(st)st.textContent=m;if(e&&e.code==='refused'&&$('#gstream'))$('#gstream').textContent='';if(e&&e.code==='not_granted'){sample=null;renderGenCards();}
+ }finally{$$('[data-gen]').forEach(b=>b.disabled=!sample);const sb=$('#gStop');if(sb)sb.remove();}}
+
+function md(src){const L=String(src).replace(/\r/g,'').split('\n');let h='',list=null,tbl=[];
+ const inl=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
+ const flushL=()=>{if(list){h+=`</${list}>`;list=null;}};
+ const flushT=()=>{if(!tbl.length)return;const rows=tbl.filter(r=>!/^\s*\|?\s*:?-{2,}/.test(r)).map(r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
+  h+='<div class="scroll"><table class="stack"><thead><tr>'+rows[0].map(c=>`<th>${inl(c)}</th>`).join('')+'</tr></thead><tbody>'+rows.slice(1).map(r=>'<tr>'+r.map(c=>`<td>${inl(c)}</td>`).join('')+'</tr>').join('')+'</tbody></table></div>';tbl=[];};
+ for(const raw of L){const l=raw.trimEnd();
+  if(/^\s*\|/.test(l)){flushL();tbl.push(l);continue;}flushT();
+  let m;if(m=/^(#{1,4})\s+(.*)/.exec(l)){flushL();const n=Math.min(4,m[1].length);h+=`<h${n}>${inl(m[2])}</h${n}>`;}
+  else if(m=/^\s*[-*]\s+(.*)/.exec(l)){if(list!=='ul'){flushL();h+='<ul>';list='ul';}h+=`<li>${inl(m[1])}</li>`;}
+  else if(m=/^\s*\d+[.)]\s+(.*)/.exec(l)){if(list!=='ol'){flushL();h+='<ol>';list='ol';}h+=`<li>${inl(m[1])}</li>`;}
+  else if(/^\s*(---|\*\*\*)\s*$/.test(l)){flushL();h+='<hr>';}
+  else if(!l.trim()){flushL();}
+  else{flushL();h+=`<p>${inl(l)}</p>`;}}
+ flushL();flushT();return h;}
+function deckHtml(j){return j.slides.map((s,i)=>`<div class="slide"><div class="k">${esc(s.kicker||'')} · ${i+1}/${j.slides.length}</div><h4>${esc(s.title||'')}</h4><ul>${(Array.isArray(s.bullets)?s.bullets:[]).slice(0,5).map(b=>`<li>${esc(b)}</li>`).join('')}</ul>${s.metric&&s.metric.value?`<div class="m"><span>${esc(s.metric.label||'')}</span>${esc(s.metric.value)}</div>`:''}</div>`).join('');}
+function standalone(title,body,deck){return`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>body{margin:0;font:15px/1.6 "Noto Sans KR",Inter,sans-serif;color:#06222e;background:#fff}main{max-width:860px;margin:0 auto;padding:40px 24px}table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #b9dbe6;padding:6px 8px;text-align:left}th{background:#eaf6fa}h1,h2,h3{font-family:"Space Grotesk","Noto Sans KR",sans-serif}h2{border-bottom:2px solid #06222e;padding-bottom:4px;margin-top:28px}
+${deck?'body{background:#dff1f7}main{max-width:none;padding:0}.slide{width:100vw;height:100vh;box-sizing:border-box;padding:6vw 8vw;background:#06222e;color:#dff1f7;display:flex;flex-direction:column;gap:2vh;page-break-after:always}.slide .k{color:#ff2e7e;font-size:1.6vw}.slide h4{font-size:3.6vw;margin:0;line-height:1.1}.slide ul{font-size:1.9vw}.slide .m{margin-top:auto;font-size:4vw}.slide .m span{display:block;font-size:1.3vw;opacity:.75}':''}</style></head><body><main>${body}</main><p style="text-align:center;font-size:12px;color:#3f6573">Tide Bridge · ${esc(P.version||'')} · ${esc(today())} · 초안 — 검토 후 사용</p></body></html>`;}
+function renderOut(){const out=$('#out');if(!shown||!P.docs||!P.docs[shown]){if(!shown)out.innerHTML='<p class="note">위에서 문서를 고르면 여기에 생성됩니다.</p>';return;}
+ const d=DOCS.find(x=>x.id===shown),rec=P.docs[shown];let body,file,ext,data;
+ if(shown==='deck'){let j;try{j=JSON.parse(rec.content);}catch(e){out.textContent='덱 데이터를 읽지 못했습니다.';return;}
+  body=`<div class="deck" id="deckEl" tabindex="0" aria-label="슬라이드">${deckHtml(j)}</div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm" id="dPrev">이전</button><button class="btn sm" id="dNext">다음</button></div>`;
+  data=standalone(j.title,deckHtml(j),true);ext='html';}
+ else{body=`<div class="md">${md(rec.content)}</div>`;data=rec.content;ext='md';}
+ file=(P.name||'project').replace(/[\\/:*?"<>|]+/g,'_')+'_'+d.name.replace(/[ ·]+/g,'_')+'_'+(rec.version||'')+'.'+ext;
+ out.innerHTML=`<div class="tools"><b>${esc(d.name)}</b><span class="pill">${esc(rec.version||'')} · ${esc(rec.date||'')}</span>
+  ${downloads?`<button class="btn sm pri" id="oDl">.${ext} 다운로드</button>${ext==='md'?'<button class="btn sm" id="oDlH">.html 다운로드</button>':''}`:''}
+  ${ext==='md'?'<button class="btn sm" id="oCopy">복사</button>':''}<button class="btn sm hot" id="oRe" ${sample?'':'disabled'}>다시 생성</button></div>${body}
+  <p class="note" style="margin-top:12px">초안입니다. 발송·제출 전 수치와 [U]/[TBC] 항목을 확인하세요.${shown==='deck'?' 편집 가능한 Claude Slides 덱이 필요하면 Claude에게 이 프로젝트로 만들어 달라고 요청하세요.':''}</p>`;
+ const dl=async(name,payload)=>{try{await downloads.save({filename:name,data:payload});}catch(e){if(e&&e.code!=='declined')toast('다운로드할 수 없습니다');}};
+ if($('#oDl'))$('#oDl').onclick=()=>dl(file,data);
+ if($('#oDlH'))$('#oDlH').onclick=()=>dl(file.replace(/\.md$/,'.html'),standalone(d.name,md(rec.content)));
+ if($('#oCopy'))$('#oCopy').onclick=async()=>{try{await navigator.clipboard.writeText(rec.content);toast('복사했습니다');}catch(e){toast('복사할 수 없습니다');}};
+ $('#oRe').onclick=()=>generate(shown);
+ const deck=$('#deckEl');if(deck){const go=dir=>{const w=deck.querySelector('.slide').offsetWidth+14;deck.scrollBy({left:dir*w,behavior:'smooth'});};
+  $('#dPrev').onclick=()=>go(-1);$('#dNext').onclick=()=>go(1);deck.onkeydown=e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1);};}}
+
+// ---------- web mode (outside claude.ai) ----------
+const WEB=!(window.claude&&claude.use);
+const PWK='tb-dd-pw';
+function getPw(){try{return localStorage.getItem(PWK)||''}catch(e){return''}}
+function webSample(){
+ const call=async(input,opts={})=>{const prompt=typeof input==='string'?input:input.map(m=>m.content).join('\n\n');let r;
+  try{r=await fetch('/api/generate',{method:'POST',headers:{'content-type':'application/json','x-app-password':getPw()},body:JSON.stringify({prompt,tier:opts.modelTier||'default'}),signal:opts.signal});}
+  catch(e){throw{code:e&&e.name==='AbortError'?'cancelled':'upstream_error',message:String(e)};}
+  if(r.status===401)throw{code:'bad_password'};if(r.status===429)throw{code:'rate_limited'};if(!r.ok)throw{code:'upstream_error',message:await r.text().catch(()=>'')};
+  const rd=r.body.getReader(),dec=new TextDecoder();let text='';
+  try{for(;;){const{done,value}=await rd.read();if(done)break;const dl=dec.decode(value,{stream:true});if(!dl)continue;text+=dl;if(opts.onText&&!/\[\[TB_/.test(dl))opts.onText({text,delta:dl});}}
+  catch(e){throw{code:opts.signal&&opts.signal.aborted?'cancelled':'upstream_error',text};}
+  const em=text.match(/\n\[\[TB_ERROR:([^\]]*)\]\]$/);if(em)throw{code:'upstream_error',message:em[1],text:text.slice(0,em.index)};
+  const truncated=/\n\[\[TB_TRUNCATED\]\]$/.test(text);if(truncated)text=text.replace(/\n\[\[TB_TRUNCATED\]\]$/,'');
+  if(!text.trim())throw{code:'empty_completion'};return{text,truncated};};
+ call.json=async(input,opts)=>{const{text}=await call(input,opts);const t=text.trim();let src=t;const f=t.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if(f)src=f[1];else{const a=t.search(/[\[{]/),b=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));if(a>=0&&b>a)src=t.slice(a,b+1);}
+  try{return JSON.parse(src);}catch(e){throw{code:'invalid_json',text};}};
+ return call;}
+const webDownloads={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:filename.endsWith('.html')?'text/html;charset=utf-8':filename.endsWith('.json')?'application/json':'text/markdown;charset=utf-8'});
+ const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);return{status:'saved'};}};
+if(WEB){$('#webBox').hidden=false;$('#pwBox').hidden=false;$('#pwIn').value=getPw();
+ $('#pwIn').addEventListener('change',e=>{try{localStorage.setItem(PWK,e.target.value)}catch(x){}toast('비밀번호를 이 브라우저에 저장했습니다');});
+ $('#bExport').onclick=async()=>{await save();const all=lsAll();const n=Object.keys(all).length;if(!n){toast('내보낼 프로젝트가 없습니다');return;}
+  webDownloads.save({filename:'tidebridge-dealdesk-backup-'+today()+'.json',data:JSON.stringify({app:'tb-dealdesk',exportedAt:new Date().toISOString(),projects:Object.values(all)},null,1)});toast(n+'개 프로젝트를 내보냈습니다');};
+ $('#fImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const list=Array.isArray(j.projects)?j.projects:[];let c=0;
+   for(const p of list){if(p&&typeof p.id==='string'&&Array.isArray(p.cities)){lsPut(p);c++;}}
+   projects=Object.values(lsAll()).sort((a,b)=>b.updatedAt-a.updatedAt).map(x=>({id:x.id,name:x.name,updatedAt:x.updatedAt}));renderProjSel();if(projects[0])loadProject(projects[0].id);toast(c+'개 프로젝트를 가져왔습니다');}
+  catch(x){toast('파일을 읽지 못했습니다');}e.target.value='';};}
+
+// ---------- boot ----------
+P=sampleProject();renderAll();
+(async()=>{let d=null,s=null,dl=null;if(WEB){s=webSample();dl=webDownloads;}else{const use=n=>Promise.resolve(claude.use(n)).catch(()=>null);[d,s,dl]=await Promise.all([use('db'),use('sample'),use('downloads')]);}
+ db=d;sample=s;downloads=dl;
+ const finish=list=>{projects=list;renderProjSel();if(list.length){loadProject(list[0].id);}else{renderAll();}
+  $('#saveState').textContent=db?'저장소 연결됨':'이 브라우저에만 저장';};
+ if(db){let done=false;const t=setTimeout(()=>{if(!done)$('#saveState').textContent='저장소 응답 없음';},10000);
+  db.collection('projects').orderBy('updatedAt','desc').limit(200).onSnapshot(snap=>{const first=!done;done=true;clearTimeout(t);
+   projects=snap.docs.map(x=>({id:x.id,name:String((x.data()||{}).name||''),updatedAt:(x.data()||{}).updatedAt||0}));
+   if(first&&!snap.metadata.fromCache)finish(projects);else if(first)finish(projects);else renderProjSel();},
+   e=>{done=true;clearTimeout(t);$('#saveState').textContent='저장소 오류 — 이 브라우저에 저장';db=null;finish(Object.values(lsAll()).sort((a,b)=>b.updatedAt-a.updatedAt).map(x=>({id:x.id,name:x.name,updatedAt:x.updatedAt})));});
+ }else finish(Object.values(lsAll()).sort((a,b)=>b.updatedAt-a.updatedAt).map(x=>({id:x.id,name:x.name,updatedAt:x.updatedAt})));
+})();
+}
+</script>
+</body>
+</html>
