@@ -130,7 +130,7 @@ td input,td select{min-height:36px;padding:5px 8px;font-size:15px}
 </div></div>
 
 <nav class="nav" aria-label="섹션">
-  <a href="#s-basic">기본</a><a href="#s-ipdb">IP DB</a><a href="#s-ip">IP 리서치</a><a href="#s-cities">도시·티켓·비용</a><a href="#s-acq" id="navAcq">판권 매입</a><a href="#s-terms" id="navTerms">오퍼 조건·KYC</a><a href="#s-cash">일정·자금</a><a href="#s-inv">투자</a><a href="#s-scen">시나리오</a><a href="#s-src">근거 대장</a><a href="#s-actual">우리 실적</a><a href="#s-gate">게이트</a><a href="#s-res">상세 결과</a><a href="#s-gen">제안서 생성</a>
+  <a href="#s-basic">기본</a><a href="#s-ipdb">IP DB</a><a href="#s-ip">IP 리서치</a><a href="#s-cities">도시·티켓·비용</a><a href="#s-acq" id="navAcq">판권 매입</a><a href="#s-terms" id="navTerms">오퍼 조건·KYC</a><a href="#s-cash">일정·자금</a><a href="#s-inv">투자</a><a href="#s-scen">시나리오</a><a href="#s-src">근거 대장</a><a href="#s-actual">우리 실적</a><a href="#s-gate">게이트</a><a href="#s-res">상세 결과</a><a href="#s-gen">제안서 생성</a><a href="#s-files">자료</a>
 </nav>
 
 <main class="band" style="padding-top:4px"><div class="wrap">
@@ -160,7 +160,7 @@ td input,td select{min-height:36px;padding:5px 8px;font-size:15px}
   </section>
 
   <section class="sec" id="s-ipdb">
-    <div class="city-h"><h2>IP 데이터베이스</h2><span><span class="note" id="dbKind"></span> <button class="btn sm pri" id="bXlsx">엑셀로 내보내기</button> <button class="btn sm" id="bIpdbReload">새로고침</button></span></div>
+    <div class="city-h"><h2>IP 데이터베이스</h2><span><span class="note" id="dbKind"></span> <button class="btn sm" id="bIpdbReload">새로고침</button></span></div>
     <p class="note">리서치한 IP와 우리가 진행한 딜의 실적이 여기에 쌓입니다. IP 캐파시티는 우리 실적(A등급)을 리서치보다 먼저 씁니다.</p>
     <label class="f" style="max-width:360px">IP 검색<input id="ipdbQ" placeholder="이름 일부"></label>
     <div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>IP</th><th>소속</th><th>최근 리서치</th><th class="num">리서치 공연</th><th class="num">우리 실적</th><th class="num">IP 최대 캐파시티</th><th class="num">제안가 (보수)</th><th>판매자 요청가</th><th></th></tr></thead><tbody id="ipdbList"></tbody></table></div>
@@ -277,6 +277,11 @@ td input,td select{min-height:36px;padding:5px 8px;font-size:15px}
     <div id="pwBox" hidden class="grid" style="margin-bottom:12px"><label class="f">접속 비밀번호 (서버의 APP_PASSWORD)<input type="password" id="pwIn" autocomplete="current-password"></label></div>
     <div class="gen" id="genCards"></div>
     <div class="out" id="out"><p class="note">위에서 문서를 고르면 여기에 생성됩니다.</p></div>
+  </section>
+  <section class="sec" id="s-files">
+    <h2>자료</h2>
+    <p class="note">플랫폼에 쌓인 데이터를 엑셀로 내려받아 로컬에 보관합니다. 누를 때마다 그 시점의 DB 전체가 파일 하나로 저장됩니다.</p>
+    <div class="gen"><div class="card"><b>IP DB 전체 (.xlsx)</b><p>IP목록 · 공연이력 · 지역별캐파시티 · 제안가계산 · 우리실적 · 리서치기록 · 파이프라인 · 프로젝트</p><div style="margin-top:auto"><button class="btn pri sm" id="bXlsx">엑셀 다운로드</button></div></div></div>
   </section>
 </div></main>
 <div class="toast" id="toast" role="status"></div>
