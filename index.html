@@ -74,6 +74,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 td input,td select{min-height:36px;padding:5px 8px;font-size:15px}
 .scroll{overflow-x:auto}
 .note{font-size:13px;color:var(--muted)}
+#s-ip a,.md a{color:var(--ink);text-decoration-color:var(--pink)}
 .warn{color:var(--warn);font-size:13px}
 .pill{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;border:1px solid var(--line)}
 .gen{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:12px}
@@ -129,7 +130,7 @@ td input,td select{min-height:36px;padding:5px 8px;font-size:15px}
 </div></div>
 
 <nav class="nav" aria-label="섹션">
-  <a href="#s-basic">기본</a><a href="#s-cities">도시·티켓·비용</a><a href="#s-acq" id="navAcq">판권 매입</a><a href="#s-terms" id="navTerms">오퍼 조건·KYC</a><a href="#s-cash">일정·자금</a><a href="#s-inv">투자</a><a href="#s-scen">시나리오</a><a href="#s-src">근거 대장</a><a href="#s-gate">게이트</a><a href="#s-res">상세 결과</a><a href="#s-gen">제안서 생성</a>
+  <a href="#s-basic">기본</a><a href="#s-ip">IP 리서치</a><a href="#s-cities">도시·티켓·비용</a><a href="#s-acq" id="navAcq">판권 매입</a><a href="#s-terms" id="navTerms">오퍼 조건·KYC</a><a href="#s-cash">일정·자금</a><a href="#s-inv">투자</a><a href="#s-scen">시나리오</a><a href="#s-src">근거 대장</a><a href="#s-gate">게이트</a><a href="#s-res">상세 결과</a><a href="#s-gen">제안서 생성</a>
 </nav>
 
 <main class="band" style="padding-top:4px"><div class="wrap">
@@ -156,6 +157,18 @@ td input,td select{min-height:36px;padding:5px 8px;font-size:15px}
       <p class="note" style="margin:0 0 8px">웹 버전: 프로젝트는 이 브라우저에 저장됩니다. 다른 기기로 옮기거나 백업하려면 내보내기를 쓰세요.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm" id="bExport">전체 내보내기 (.json)</button><label class="btn sm" style="display:inline-flex;align-items:center">가져오기<input type="file" id="fImport" accept=".json,application/json" hidden></label></div>
     </div>
+  </section>
+
+  <section class="sec" id="s-ip">
+    <h2>IP 리서치</h2>
+    <p class="note">아티스트·IP 이름으로 웹을 검색해 기본 정보와 공연 이력을 모읍니다. 지역별 캐파시티는 찾은 공연 행에서 화면이 직접 집계합니다. 출처가 없는 값은 비워 둡니다.</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">
+      <label class="f">아티스트 / IP<input id="ipQ" placeholder="예: 아티스트 영문명"></label>
+      <label class="f">관심 시장 (선택)<input id="ipFocus" placeholder="예: 북미, 동남아"></label>
+      <div style="display:flex;align-items:flex-end;gap:8px"><button class="btn hot" id="bIp">리서치</button><button class="btn sm" id="bIpStop" hidden>중지</button></div>
+    </div>
+    <p class="note" id="ipState"></p>
+    <div id="ipOut"></div>
   </section>
 
   <section class="sec" id="s-cities">
@@ -572,7 +585,7 @@ function renderAll(){if(!P)return;$('#sampleNote').hidden=!P.sample;
   $$('#modeBar button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===P.mode)));$('#modeHelp').textContent=MODEHELP[P.mode];
   $('#s-acq').hidden=P.mode!=='B';$('#navAcq').hidden=P.mode!=='B';
   const showTerms=P.mode==='A'||(P.mode==='B'&&P.cities.some(c=>c.route==='resale'));$('#s-terms').hidden=!showTerms;$('#navTerms').hidden=!showTerms;
-  bindAll();renderProjSel();renderCities();renderTerms();renderScen();renderSrc();renderGates();renderHistory();renderGenCards();renderOut();recompute();}
+  bindAll();renderProjSel();renderCities();renderTerms();renderScen();renderSrc();renderGates();renderHistory();renderGenCards();renderOut();renderIp();recompute();}
 $('#modeBar').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.mode=b.dataset.mode;renderAll();markDirty();};
 
 function tagSel(k,v){return`<select data-k="${k}" aria-label="근거 태그">${['V','Q','A','U'].map(t=>`<option${t===v?' selected':''}>${t}</option>`).join('')}</select>`;}
@@ -737,7 +750,7 @@ function summary(){const r=R.r;const out={project:{name:P.name,artist:P.artist,m
   acquisition:P.mode==='B'?P.acq:undefined,
   scenarios:Object.fromEntries(Object.entries(r.scen).map(([k,s])=>[s.sc.label,{definition:{occFactor:s.sc.occFactor,priceFactor:s.sc.priceFactor,fxFactor:s.sc.fxFactor,overrunPct:s.sc.overrunPct},profitPreFinancingKRW:Math.round(s.tourProfitPreFin),interestKRW:Math.round(s.interest),profitPreTaxKRW:Math.round(s.profitPreTax),peakFundingKRW:Math.round(s.cf.peakFunding),
     investor:{principalKRW:Math.round(s.inv.principal),distributionsKRW:Math.round(s.inv.distributions),moic:s.inv.moic&&+s.inv.moic.toFixed(2),irrAnnualPct:s.inv.irrAnnual==null?null:+(s.inv.irrAnnual*100).toFixed(1),months:s.inv.months,shortProjectIrrIsReferenceOnly:s.inv.shortProject}}])),
-  investorTerms:P.investor,timeline:P.timeline,offerTerms:P.mode==='A'?P.terms:undefined,sources:P.sources};
+  research:P.research?{query:P.research.query,date:P.research.date,profile:P.research.profile,regions:regionRows(P.research.shows||[]).map(x=>({region:x.r,shows:x.n,maxCapacity:x.max,medianCapacity:x.med,avgSellThrough:x.st==null?null:+(x.st*100).toFixed(1),last:x.last,bestGrade:x.grade})),shows:(P.research.shows||[]).slice(0,40)}:undefined,investorTerms:P.investor,timeline:P.timeline,offerTerms:P.mode==='A'?P.terms:undefined,sources:P.sources};
   return JSON.stringify(out);}
 const RULES=`You write for Tide Bridge (Korean live-IP agency). Hard rules:
 - Use ONLY the numbers and facts in DATA. Never invent attendance, quotes, rates, contacts, artist facts or market facts. Missing → write "[U] 미확인" (Korean docs) or "[TBC]" (English docs).
@@ -834,6 +847,66 @@ if(WEB){$('#webBox').hidden=false;$('#pwBox').hidden=false;$('#pwIn').value=getP
    for(const p of list){if(p&&typeof p.id==='string'&&Array.isArray(p.cities)){lsPut(p);c++;}}
    projects=Object.values(lsAll()).sort((a,b)=>b.updatedAt-a.updatedAt).map(x=>({id:x.id,name:x.name,updatedAt:x.updatedAt}));renderProjSel();if(projects[0])loadProject(projects[0].id);toast(c+'개 프로젝트를 가져왔습니다');}
   catch(x){toast('파일을 읽지 못했습니다');}e.target.value='';};}
+
+
+// ---------- IP research ----------
+const REGION={US:'북미',CA:'북미',MX:'중남미',BR:'중남미',AR:'중남미',CL:'중남미',PE:'중남미',CO:'중남미',EC:'중남미',UY:'중남미',PY:'중남미',BO:'중남미',CR:'중남미',PA:'중남미',GT:'중남미',PR:'중남미',DO:'중남미',VE:'중남미',
+ GB:'유럽',IE:'유럽',FR:'유럽',DE:'유럽',ES:'유럽',PT:'유럽',IT:'유럽',NL:'유럽',BE:'유럽',LU:'유럽',CH:'유럽',AT:'유럽',PL:'유럽',CZ:'유럽',HU:'유럽',SE:'유럽',NO:'유럽',DK:'유럽',FI:'유럽',RO:'유럽',GR:'유럽',TR:'유럽',RS:'유럽',HR:'유럽',UA:'유럽',RU:'유럽',
+ JP:'일본',KR:'한국',CN:'중화권',TW:'중화권',HK:'중화권',MO:'중화권',TH:'동남아',VN:'동남아',PH:'동남아',ID:'동남아',MY:'동남아',SG:'동남아',KH:'동남아',MM:'동남아',LA:'동남아',BN:'동남아',
+ AU:'오세아니아',NZ:'오세아니아',AE:'중동',SA:'중동',QA:'중동',KW:'중동',BH:'중동',OM:'중동',IL:'중동',JO:'중동',EG:'중동',IN:'남아시아',KZ:'중앙아시아',MN:'중앙아시아'};
+const GR={A:3,B:2,C:1};
+const safeUrl=u=>typeof u==='string'&&/^https:\/\//.test(u)?u:'';
+const link=(u,t)=>{const h=safeUrl(u);return h?`<a href="${esc(h)}" target="_blank" rel="noopener">${esc(t||new URL(h).hostname)}</a>`:'—';};
+const nOrNull=v=>v==null||v===''||!isFinite(+v)?null:+v;
+function regionRows(shows){const g={};for(const s of shows){const r=REGION[String(s.country||'').toUpperCase()]||'기타';(g[r]=g[r]||[]).push(s);}
+ return Object.entries(g).map(([r,a])=>{const caps=a.map(x=>nOrNull(x.venueCapacity)).filter(x=>x!=null).sort((x,y)=>x-y);
+  const pairs=a.filter(x=>nOrNull(x.venueCapacity)&&nOrNull(x.reportedAttendance)!=null);const st=pairs.length?pairs.reduce((s,x)=>s+x.reportedAttendance/x.venueCapacity,0)/pairs.length:null;
+  const att=a.map(x=>nOrNull(x.reportedAttendance)).filter(x=>x!=null);const dates=a.map(x=>String(x.date||'')).filter(Boolean).sort();
+  const cities=[...new Set(a.map(x=>x.city).filter(Boolean))];const best=a.reduce((m,x)=>Math.max(m,GR[x.grade]||0),0);
+  return{r,n:a.length,cities,max:caps.length?caps.at(-1):null,med:caps.length?(caps.length%2?caps.at((caps.length-1)/2):(caps.at(caps.length/2-1)+caps.at(caps.length/2))/2):null,capN:caps.length,attMax:att.length?Math.max(...att):null,st,stN:pairs.length,last:dates.at(-1)||null,grade:['','C','B','A'].at(best)||'—'};})
+  .sort((x,y)=>(y.max||0)-(x.max||0)||y.n-x.n);}
+function renderIp(){const box=$('#ipOut');const R0=P.research;$('#ipQ').value=$('#ipQ').value||P.artist||'';
+ if(!R0){box.innerHTML='';return;}
+ const pr=R0.profile||{},shows=Array.isArray(R0.shows)?R0.shows:[];
+ const kv=[['이름',[pr.name,pr.nameLocal].filter(Boolean).join(' / ')],['유형',{group:'그룹',solo:'솔로',other:'기타'}[pr.type]||pr.type],['소속사·레이블',pr.agency],['매니지먼트',pr.management],['데뷔',pr.debut],['멤버',(pr.members||[]).join(', ')],['팬덤명',pr.fandomName]].filter(x=>x[1]);
+ let h=`<p class="note">${esc(R0.query)} · ${esc(R0.date)} · 검색한 페이지 ${(R0.searched||[]).length}개 · 모델 ${esc(R0.model||'')}</p>`;
+ h+=`<h3>기본 정보</h3><div class="scroll"><table><tbody>${kv.map(([k,v])=>`<tr><th style="width:9em">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')||'<tr><td class="note">확인된 기본 정보가 없습니다.</td></tr>'}
+  <tr><th>공식 채널</th><td>${(pr.officialSites||[]).map(u=>link(u)).join(' · ')||'—'}</td></tr>
+  <tr><th>근거</th><td>${(pr.profileSources||[]).map(u=>link(u)).join(' · ')||'<span class="warn">출처 없음 — [U]로 취급</span>'}</td></tr></tbody></table></div>`;
+ if((pr.businessContacts||[]).length)h+=`<h3>공개된 비즈니스 연락처</h3><div class="scroll"><table class="stack"><thead><tr><th>회사</th><th>역할</th><th>연락 페이지</th><th>출처</th></tr></thead><tbody>${pr.businessContacts.map(c=>`<tr><td>${esc(c.entity)}</td><td>${esc(c.role)}</td><td>${link(c.contactPage)}</td><td>${link(c.sourceUrl)}</td></tr>`).join('')}</tbody></table></div><p class="note">공식 페이지만 수집합니다. 오퍼 발송 권한 보유 여부는 서면 확인 전까지 미확인입니다.</p>`;
+ const rr=regionRows(shows);
+ h+=`<h3>지역별 캐파시티</h3>`+(rr.length?`<div class="scroll"><table class="stack"><thead><tr><th>지역</th><th class="num">공연 수</th><th>도시</th><th class="num">최대 수용</th><th class="num">중간 수용</th><th class="num">최대 관객</th><th class="num">평균 판매율</th><th>최근 공연</th><th>최고 등급</th></tr></thead><tbody>${rr.map(x=>`<tr><td><b>${esc(x.r)}</b></td><td class="num">${x.n}</td><td>${esc(x.cities.slice(0,6).join(', '))}${x.cities.length>6?' 외':''}</td><td class="num">${x.max==null?'—':x.max.toLocaleString()}</td><td class="num">${x.med==null?'—':x.med.toLocaleString()+(x.capN<x.n?` (${x.capN}건)`:'')}</td><td class="num">${x.attMax==null?'—':x.attMax.toLocaleString()}</td><td class="num">${x.st==null?'—':pct(x.st)+` (${x.stN}건)`}</td><td>${esc(x.last||'—')}</td><td>${esc(x.grade)}</td></tr>`).join('')}</tbody></table></div><p class="note">수용·관객이 출처에 없는 공연은 집계에서 빠집니다(괄호 안은 계산에 쓰인 건수). 판매율은 관객과 수용이 모두 확인된 공연만 평균합니다.</p>`:'<p class="note">확인된 공연 이력이 없습니다.</p>');
+ if(shows.length){h+=`<h3>공연 이력 <span class="note">(${shows.length}건)</span></h3><div class="scroll"><table class="stack"><thead><tr><th></th><th>날짜</th><th>도시</th><th>국가</th><th>공연장</th><th class="num">수용</th><th class="num">관객</th><th class="num">매출</th><th>투어</th><th>등급</th><th>출처</th></tr></thead><tbody>${shows.map((x,i)=>`<tr><td><input type="checkbox" data-ipsel="${i}" aria-label="선택"></td><td>${esc(x.date||'—')}</td><td>${esc(x.city)}</td><td>${esc(x.country)}</td><td>${esc(x.venue||'—')}</td><td class="num">${nOrNull(x.venueCapacity)==null?'—':(+x.venueCapacity).toLocaleString()}</td><td class="num">${nOrNull(x.reportedAttendance)==null?'—':(+x.reportedAttendance).toLocaleString()}</td><td class="num">${nOrNull(x.reportedGross)==null?'—':(+x.reportedGross).toLocaleString()+' '+esc(x.grossCurrency||'')}</td><td>${esc(x.tour||'')}</td><td>${esc(x.grade||'C')}</td><td>${link(x.sourceUrl,x.sourceName)}</td></tr>`).join('')}</tbody></table></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm pri" id="bIpAdd">선택한 공연을 도시로 추가</button><button class="btn sm" id="bIpSrc">전체 공연을 근거 대장에 기록</button></div>`;}
+ if((R0.gaps||[]).length)h+=`<h3>확인하지 못한 것</h3><ul>${R0.gaps.map(g=>`<li>${esc(g)}</li>`).join('')}</ul>`;
+ if((R0.errors||[]).length)h+=`<p class="warn">검색 중 오류: ${esc(R0.errors.join(' / '))}</p>`;
+ if((R0.searched||[]).length)h+=`<details><summary class="note">검색한 페이지 ${R0.searched.length}개</summary><ul>${R0.searched.slice(0,60).map(x=>`<li>${link(x.url,x.title)}</li>`).join('')}</ul></details>`;
+ box.innerHTML=h;
+ const add=$('#bIpAdd');if(add)add.onclick=()=>{const sel=$$('[data-ipsel]:checked').map(c=>shows[+c.dataset.ipsel]);if(!sel.length){toast('추가할 공연을 고르세요');return;}
+  if(P.sample||(P.cities.length===1&&!num(P.cities[0].capacity)&&!P.cities[0].tiers.some(t=>num(t.seats))))P.cities=[];
+  for(const x of sel){const c=newCity(x.city);c.venue=x.venue||'';c.capacity=nOrNull(x.venueCapacity)||0;c.evidence=x.grade==='A'?'A':x.grade==='B'?'B':'C';
+   c.evidenceNote=`과거 공연 ${x.date||''} ${x.venue||''}: 관객 ${nOrNull(x.reportedAttendance)??'미확인'} / 수용 ${nOrNull(x.venueCapacity)??'미확인'}`;c.tiers.forEach(t=>t.seats=0);
+   P.cities.push(c);addSrc(x);}
+  if(P.sample)delete P.sample;renderAll();markDirty();toast(sel.length+'개 도시를 추가했습니다 — 티켓 등급과 비용을 채우세요');location.hash='s-cities';};
+ const src=$('#bIpSrc');if(src)src.onclick=()=>{let n=0;for(const x of shows)if(addSrc(x))n++;renderSrc();markDirty();toast(n+'건을 근거 대장에 기록했습니다');};}
+function addSrc(x){const item=`과거 공연 ${x.city} ${x.date||''}`.trim();if(P.sources.some(s=>s.item===item&&s.url===x.sourceUrl))return false;
+ P.sources.push({item,value:`${x.venue||''} 관객 ${nOrNull(x.reportedAttendance)??'?'} / 수용 ${nOrNull(x.venueCapacity)??'?'}`,tag:x.grade==='A'?'V':'A',grade:x.grade||'C',url:safeUrl(x.sourceUrl),date:today()});return true;}
+let ipCtl=null;
+async function research(){const q=$('#ipQ').value.trim();if(!q){toast('아티스트 이름을 입력하세요');return;}
+ if(!WEB){$('#ipState').textContent='IP 리서치는 웹 검색이 필요해서 웹 버전(Vercel)에서 동작합니다. 여기서는 Claude 채팅에 "'+q+' 리서치해서 Deal Desk에 넣어줘"라고 요청하세요.';return;}
+ ipCtl=new AbortController();const b=$('#bIp'),st=$('#bIpStop');b.disabled=true;st.hidden=false;st.onclick=()=>ipCtl.abort();
+ const t0=Date.now();const tick=setInterval(()=>{$('#ipState').textContent=`검색 중… ${Math.round((Date.now()-t0)/1000)}초 (보통 1~3분)`;},1000);
+ try{const r=await fetch('/api/research',{method:'POST',headers:{'content-type':'application/json','x-app-password':getPw()},body:JSON.stringify({artist:q,focus:$('#ipFocus').value.trim()}),signal:ipCtl.signal});
+  if(r.status===401)throw{code:'bad_password'};if(!r.ok)throw{code:'upstream_error',message:await r.text()};
+  const raw=(await r.text()).trim();const out=JSON.parse(raw.slice(raw.lastIndexOf('\n')+1));
+  let data=null;try{const t=out.text||'';const f=t.match(/```(?:json)?\s*([\s\S]*?)```/);let s2=f?f[1]:t;const a=s2.indexOf('{'),z=s2.lastIndexOf('}');data=JSON.parse(s2.slice(a,z+1));}catch(e){}
+  if(!data){$('#ipState').textContent='결과를 읽지 못했습니다'+(out.errors&&out.errors.length?': '+out.errors.join(' / '):'')+'. 다시 시도하세요.';return;}
+  if(P.sample){P=newProject(P.mode);P.name=q+' 검토';P.artist=q;}
+  P.research={query:q,date:today(),model:out.model,profile:data.profile||{},shows:(Array.isArray(data.shows)?data.shows:[]).filter(x=>x&&x.city),gaps:Array.isArray(data.gaps)?data.gaps:[],searched:out.searched||[],errors:out.errors||[]};
+  if(!P.artist)P.artist=q;renderAll();markDirty();$('#ipState').textContent=`완료 · ${Math.round((Date.now()-t0)/1000)}초`;
+ }catch(e){$('#ipState').textContent=e&&e.name==='AbortError'?'중지했습니다.':e&&e.code==='bad_password'?'접속 비밀번호를 먼저 입력하세요 (제안서 생성 섹션).':'리서치 실패: '+String((e&&e.message)||'').slice(0,200);}
+ finally{clearInterval(tick);b.disabled=false;st.hidden=true;}}
+$('#bIp').onclick=research;
 
 // ---------- boot ----------
 P=sampleProject();renderAll();

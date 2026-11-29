@@ -4,7 +4,8 @@ claude.ai 밖에서 브라우저로 쓰는 Deal Desk입니다. 계산·판정·�
 
 ## 구성
 - `index.html` — 앱 전체 (계산 엔진 포함)
-- `api/generate.js` — Vercel Edge Function, Anthropic API 프록시 (스트리밍)
+- `api/generate.js` — Vercel Edge Function, 제안서 생성 (Anthropic API 스트리밍)
+- `api/research.js` — Vercel Edge Function, IP 리서치 (Anthropic API 웹 검색 도구)
 - `package.json`
 
 ## Vercel 배포 (약 10분)
@@ -18,7 +19,14 @@ claude.ai 밖에서 브라우저로 쓰는 Deal Desk입니다. 계산·판정·�
    | `APP_PASSWORD` | 팀에서 쓸 접속 비밀번호 (필수, 없으면 생성 기능이 막힘) |
    | `MODEL_COMPLEX` | 선택. 기본 `claude-opus-5-5` (제안서 생성에 사용) |
    | `MAX_TOKENS` | 선택. 기본 16000 |
+   | `MODEL_RESEARCH` | 선택. 기본 `claude-opus-5-5` (IP 리서치) |
+   | `RESEARCH_MAX_SEARCHES` | 선택. 리서치 1회당 최대 검색 수, 기본 12 |
 4. 배포된 주소에서 **제안서 생성** 섹션의 '접속 비밀번호'에 `APP_PASSWORD` 값을 입력.
+
+## IP 리서치
+- 아티스트 이름을 넣으면 웹 검색으로 기본 정보·공식 비즈니스 연락처·최근 공연 이력(공연장 수용·관객·매출·출처·근거 등급)을 모읍니다.
+- **Anthropic Console에서 조직의 웹 검색(Web search) 사용을 켜야** 동작합니다. 검색 1회마다 토큰과 별도로 검색 요금이 붙습니다.
+- 지역별 캐파시티(최대·중간 수용, 최대 관객, 평균 판매율)는 AI가 아니라 화면 코드가 공연 행에서 계산합니다. 출처에 없는 값은 비워 둡니다.
 
 ## 알아둘 점
 - 프로젝트 데이터는 **각자 브라우저(localStorage)**에 저장됩니다. 다른 기기·동료와 옮길 때는 '전체 내보내기 / 가져오기'(.json)를 쓰세요. 팀 공유 저장소는 정식 MVP(Supabase) 단계에서 붙입니다.
