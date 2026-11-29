@@ -1011,7 +1011,10 @@ function addSrc(x){const item=`과거 공연 ${x.city} ${x.date||''}`.trim();if(
  P.sources.push({item,value:`${x.venue||''} IP 캐파시티 ${ipCap(x).v??'?'} (${ipCap(x).how}) / 수용 ${nOrNull(x.venueCapacity)??'?'}`,tag:x.grade==='A'?'V':'A',grade:x.grade||'C',url:safeUrl(x.sourceUrl),date:today()});return true;}
 let ipCtl=null;
 async function research(){const q=$('#ipQ').value.trim();if(!q){toast('아티스트 이름을 입력하세요');return;}
- if(!WEB){$('#ipState').textContent='IP 리서치는 웹 검색이 필요해서 웹 버전(Vercel)에서 동작합니다. 여기서는 Claude 채팅에 "'+q+' 리서치해서 Deal Desk에 넣어줘"라고 요청하세요.';return;}
+ if(!WEB){const nq=q.toLowerCase().replace(/\s+/g,'');try{IPS=(await Store.list('ips'));}catch(e){}
+  const hit=(IPS||[]).find(x=>[x.name,x.nameLocal,...(x.aliases||[])].filter(Boolean).some(n=>{const m=String(n).toLowerCase().replace(/\s+/g,'');return m===nq||m.includes(nq)||nq.includes(m);}));
+  if(hit){$('#ipState').textContent='';$('#ipOut').innerHTML=`<p class="warn">"${esc(q)}"은(는) 이미 IP DB에 있습니다: <b>${esc(hit.name)}</b> · 공연 ${hit.nResearchShows||0}건 · 마지막 리서치 ${esc((hit.lastResearch||{}).date||'—')}. <a href="#s-ipdb" id="goIp">IP DB에서 보기</a></p>`;$('#goIp').onclick=()=>{renderIpdbList();openIp(hit.id);};return;}
+  $('#ipOut').innerHTML=`<p class="warn"><b>"${esc(q)}"은(는) 아직 IP DB에 없습니다.</b> 이 화면에서는 웹 검색을 할 수 없어 리서치가 실행되지 않았습니다. Claude 채팅에 <b>"${esc(q)} 리서치해서 Deal Desk에 넣어줘"</b>라고 요청하면 IP DB에 바로 들어갑니다. (웹 버전에서는 이 버튼으로 바로 검색됩니다.)</p>`;$('#ipState').textContent='';return;}
  ipCtl=new AbortController();const b=$('#bIp'),st=$('#bIpStop');b.disabled=true;st.hidden=false;st.onclick=()=>ipCtl.abort();
  const t0=Date.now();const tick=setInterval(()=>{$('#ipState').textContent=`검색 중… ${Math.round((Date.now()-t0)/1000)}초 (관심 시장을 넣으면 국가별로 검색해 2~5분)`;},1000);
  try{const r=await fetch('/api/research',{method:'POST',headers:{'content-type':'application/json','x-app-password':getPw()},body:JSON.stringify({artist:q,focus:$('#ipFocus').value.trim()}),signal:ipCtl.signal});
