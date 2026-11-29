@@ -18,7 +18,8 @@ Find:
 1) Basic profile: official name(s), type, agency/label, management, debut date, current members, fandom name, official sites,
    publicly listed business/booking contacts (company names and official contact pages only — never personal phone numbers or private emails).
 2) The act's own concert / fan-meeting history of roughly the last 3 years: each show with date, city, country, venue,
-   venue capacity, reported attendance, reported gross, tour name.
+   venue capacity, reported attendance, reported gross, tour name, whether the official ticketing page or a reliable report shows it SOLD OUT
+   (soldOut true/false/null), and the face-value ticket price range (priceMin, priceMax, priceCurrency) from the official ticketing page or press.
 ${focus ? `3) Focus markets (${focus}) — search EACH major country of these markets separately (for South/Latin America at least
    Mexico, Brazil, Chile, Argentina, Peru, Colombia; for other regions their main touring countries), not just one search:
    a) the act's own shows there (put them in "shows");
@@ -40,7 +41,7 @@ Reply with ONLY one JSON object, no prose before or after:
 "businessContacts":[{"entity":string,"role":string,"contactPage":string|null,"sourceUrl":string}],
 "profileSources":[string],"notes":string|null},
 "shows":[{"tour":string|null,"date":string|null,"city":string,"country":string,"venue":string|null,"venueCapacity":number|null,
-"reportedAttendance":number|null,"reportedGross":number|null,"grossCurrency":string|null,"sourceUrl":string,"sourceName":string|null,"grade":"A"|"B"|"C"}],
+"reportedAttendance":number|null,"reportedGross":number|null,"grossCurrency":string|null,"soldOut":boolean|null,"priceMin":number|null,"priceMax":number|null,"priceCurrency":string|null,"sourceUrl":string,"sourceName":string|null,"grade":"A"|"B"|"C"}],
 "comparables":[{"artist":string,"date":string|null,"city":string,"country":string,"venue":string|null,"venueCapacity":number|null,
 "reportedAttendance":number|null,"sourceUrl":string,"grade":"A"|"B"|"C"}],
 "candidateVenues":[{"city":string,"country":string,"venue":string,"capacity":number|null,"playedBy":[string],"sourceUrl":string,"grade":"A"|"B"|"C"}],
