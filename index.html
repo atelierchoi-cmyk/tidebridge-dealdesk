@@ -160,7 +160,7 @@ td input,td select{min-height:36px;padding:5px 8px;font-size:15px}
   </section>
 
   <section class="sec" id="s-ipdb">
-    <div class="city-h"><h2>IP 데이터베이스</h2><span><span class="note" id="dbKind"></span> <button class="btn sm" id="bIpdbReload">새로고침</button></span></div>
+    <div class="city-h"><h2>IP 데이터베이스</h2><span><span class="note" id="dbKind"></span> <button class="btn sm pri" id="bXlsx">엑셀로 내보내기</button> <button class="btn sm" id="bIpdbReload">새로고침</button></span></div>
     <p class="note">리서치한 IP와 우리가 진행한 딜의 실적이 여기에 쌓입니다. IP 캐파시티는 우리 실적(A등급)을 리서치보다 먼저 씁니다.</p>
     <label class="f" style="max-width:360px">IP 검색<input id="ipdbQ" placeholder="이름 일부"></label>
     <div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>IP</th><th>소속</th><th>최근 리서치</th><th class="num">리서치 공연</th><th class="num">우리 실적</th><th class="num">IP 최대 캐파시티</th><th class="num">제안가 (보수)</th><th>판매자 요청가</th><th></th></tr></thead><tbody id="ipdbList"></tbody></table></div>
@@ -1132,6 +1132,34 @@ $('#bActSave').onclick=async()=>{const rows=(P.actuals||[]).filter(r=>r.city);if
    await Store.put('results','res-'+r.id,Object.assign({},r,{ip_id:id,project_id:P.id,projectName:P.name}));
    await Store.put('shows','own-'+r.id,{ip_id:id,origin:'own',project_id:P.id,projectName:P.name,date:r.date,city:r.city,country:r.country,venue:r.venue,venueCapacity:num(r.capacity)||null,reportedAttendance:num(r.sold)||null,reportedGross:num(r.grossTicket)||null,grossCurrency:r.currency||null,soldOut:sellable?num(r.sold)>=sellable*0.98:null,grade:'A',sourceName:'Tide Bridge 실적'});}
   await refreshIpStats(id);markDirty();await save();await loadIpdb();toast(rows.length+'건을 IP DB에 저장했습니다');}catch(x){toast('저장 실패: '+String((x&&x.code)||''));}finally{b.disabled=false;}};
+
+
+// ---------- Excel export of the whole DB ----------
+let xlsxLib=null;
+function loadXlsx(){if(window.XLSX)return Promise.resolve(window.XLSX);if(xlsxLib)return xlsxLib;
+ xlsxLib=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=()=>{xlsxLib=null;no(new Error('xlsx'));};document.head.append(sc);});return xlsxLib;}
+async function exportXlsx(){const b=$('#bXlsx');b.disabled=true;const old=b.textContent;b.textContent='만드는 중…';
+ try{const X=await loadXlsx();await save();
+  const [ips,shows,research,results,projs]=await Promise.all(['ips','shows','research','results','projects'].map(t=>Store.list(t).catch(()=>[])));
+  let pipe=[];try{const c=Store.kind==='artifact'?await db.collection('config').doc('pipeline').get():null;if(c&&c.exists)pipe=(c.data().items||[]);}catch(e){}
+  const ipName=Object.fromEntries(ips.map(x=>[x.id,x.name]));
+  const wb=X.utils.book_new();const add=(name,rows,widths)=>{const ws=X.utils.json_to_sheet(rows.length?rows:[{'':'데이터 없음'}]);if(widths)ws['!cols']=widths.map(w=>({wch:w}));X.utils.book_append_sheet(wb,ws,name);};
+  add('IP목록',ips.map(x=>({'IP ID':x.id,'이름':x.name,'현지명':x.nameLocal||'','유형':{group:'그룹',solo:'솔로'}[x.type]||x.type||'','소속사':x.agency||'','데뷔':x.debut||'','멤버':(x.members||[]).join(', '),'판매자 요청가':(x.pipeline||{}).ask||'','범위':(x.pipeline||{}).scope||'','제안가 보수(KRW)':x.proposal&&x.proposal.conservativeKRW!=null?Math.round(+x.proposal.conservativeKRW):'','제안가 기본(KRW)':x.proposal&&x.proposal.baseKRW!=null?Math.round(+x.proposal.baseKRW):'','제안 상태':(x.proposal||{}).status||'','제안 근거':(x.proposal||{}).basis||'','IP 최대 캐파시티':x.ipCapMax??'','리서치 공연 수':x.nResearchShows??'','우리 실적 수':x.nOwnShows??'','최근 리서치':x.lastResearch?x.lastResearch.date+' '+(x.lastResearch.focus||''):'','메모':x.notes||''})),[14,16,12,8,16,12,24,16,22,16,16,10,50,14,10,10,16,50]);
+  shows.sort((a,b)=>String(a.ip_id).localeCompare(String(b.ip_id))||String(b.date||'').localeCompare(String(a.date||'')));
+  add('공연이력',shows.map(x=>({'IP':ipName[x.ip_id]||x.ip_id,'구분':x.origin==='own'?'우리 실적':'리서치','역할':ROLE[x.role]||'단독','날짜':x.date||'','도시':x.city||'','국가':x.country||'','지역':regionOf(x.country),'공연장':x.venue||'','공연장 수용':nOrNull(x.venueCapacity)??'','IP 캐파시티':ipCap(x).v??'','판매':ipCap(x).how,'관객':nOrNull(x.reportedAttendance)??'','매출':nOrNull(x.reportedGross)??'','매출 통화':x.grossCurrency||'','티켓가 최저':nOrNull(x.priceMin)??'','티켓가 최고':nOrNull(x.priceMax)??'','티켓 통화':x.priceCurrency||'','근거 등급':x.grade||'','투어/행사':x.tour||'','출처':x.origin==='own'?(x.projectName||''):(x.sourceUrl||'')})),[14,9,12,11,14,6,9,26,10,10,16,9,12,8,10,10,8,8,28,50]);
+  const reg=[];for(const ip of ips){for(const r of regionRows(shows.filter(x=>x.ip_id===ip.id)))reg.push({'IP':ip.name,'지역':r.r,'공연 수':r.n,'도시':r.cities.join(', '),'최대 공연장 수용':r.max??'','중간 공연장 수용':r.med==null?'':Math.round(r.med),'IP 최대 캐파시티':r.attMax??'','평균 판매율':r.st==null?'':+(r.st*100).toFixed(1),'판매율 계산 건수':r.stN,'최근 공연':r.last||'','최고 등급':r.grade});}
+  add('지역별캐파시티',reg,[14,10,8,40,14,14,14,10,10,12,8]);
+  const prow=[];for(const ip of ips)for(const r of ((ip.proposal||{}).rows||[]))prow.push({'IP':ip.name,'도시':r.city,'공연장':r.venue||'','수용':r.cap??'','ATP':r.atpText||'','판매율 근거':r.stBasis||'','도시 MG 보수(KRW)':r.mgConsKRW!=null?Math.round(+r.mgConsKRW):''});
+  add('제안가계산',prow,[14,16,24,8,16,16,16]);
+  add('우리실적',results.map(r=>({'IP':ipName[r.ip_id]||r.ip_id,'프로젝트':r.projectName||'','형태':{resale:'리세일',direct:'직접 시행',agency:'에이전시'}[r.dealType]||r.dealType||'','날짜':r.date||'','도시':r.city||'','국가':r.country||'','공연장':r.venue||'','수용':r.capacity??'','판매 가능':r.sellable??'','유료 판매':r.sold??'','초대':r.comps??'','통화':r.currency||'','환율':r.fx??'','티켓 총매출':r.grossTicket??'','순수입':r.netRevenue??'','판권 비용':r.rightsCost??'','기타 비용':r.costs??'','손익(현지)':num(r.netRevenue)-num(r.rightsCost)-num(r.costs),'손익(KRW)':Math.round((num(r.netRevenue)-num(r.rightsCost)-num(r.costs))*num(r.fx)),'메모':r.notes||''})));
+  add('리서치기록',research.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(r=>({'IP':ipName[r.ip_id]||r.ip_id,'날짜':r.date||'','관심 시장':r.focus||'','입력 이름':r.query||'','조사한 이름':r.matchedName||'','공연 수':(r.showIds||[]).length,'확인 못 한 것':(r.gaps||[]).join(' / ')})),[14,11,10,12,12,8,80]);
+  if(pipe.length)add('파이프라인',pipe.map(p=>({'IP':p.name,'구분':{pipeline:'2027 후보',added:'추가',discovered:'자동 발굴'}[p.kind]||p.kind,'판매자 요청가':p.ask||'','범위':p.scope||'','상태':p.status==='done'?'리서치 완료':'대기','최근 확인':p.lastChecked||''})),[22,10,18,26,10,12]);
+  add('프로젝트',projs.map(p=>({'프로젝트':p.name,'아티스트':p.artist||'','모드':p.mode,'버전':p.version||'','도시 수':(p.cities||[]).length,'수정':p.updatedAt?new Date(p.updatedAt).toISOString().slice(0,10):''})));
+  add('정보',[{'항목':'내보낸 날짜','값':new Date().toISOString().slice(0,16).replace('T',' ')},{'항목':'저장소','값':Store.msg},{'항목':'IP 캐파시티','값':'확인된 관객 수, 없으면 매진 공연의 공연장 수용. 게스트·페스티벌 출연은 제외'},{'항목':'근거 등급','값':'A 공식/예매처 · B 업계 데이터·주요 언론 · C 팬·SNS·집계 사이트'},{'항목':'제안가','값':'보수 시나리오 기준. ATP·비용률 등 [A] 가정 포함 — 오퍼 전 실제 값으로 확인'}],[16,80]);
+  const out=X.write(wb,{bookType:'xlsx',type:'array'});const name='TideBridge_IP_DB_'+today()+'.xlsx';
+  if(downloads){await downloads.save({filename:name,data:new Blob([out])});}else toast('이 화면에서는 다운로드를 쓸 수 없습니다');
+ }catch(e){if(!(e&&e.code==='declined'))toast(e&&e.message==='xlsx'?'엑셀 라이브러리를 불러오지 못했습니다':'내보내기 실패');}finally{b.disabled=false;b.textContent=old;}}
+$('#bXlsx').onclick=exportXlsx;
 
 // ---------- boot ----------
 P=sampleProject();renderAll();
