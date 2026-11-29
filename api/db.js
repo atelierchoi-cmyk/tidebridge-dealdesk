@@ -5,6 +5,7 @@ export const config = { runtime: 'edge' };
 const TABLES = {
   projects: ['name'], ips: ['name'], shows: ['ip_id', 'project_id'],
   research: ['ip_id'], results: ['ip_id', 'project_id'], docs: ['project_id'],
+  config: [], logs: [],
 };
 const ID = /^[A-Za-z0-9_\-.~:@+]{1,200}$/;
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -36,6 +37,19 @@ export default async function handler(req) {
       const r = await fetch(q, { headers: H });
       if (!r.ok) return new Response(await r.text(), { status: 502 });
       return json({ rows: await r.json() });
+    }
+    if (b.op === 'bulk') {
+      if (!Array.isArray(b.docs) || b.docs.length > 500) return new Response('bad docs', { status: 400 });
+      const rows = [];
+      for (const d of b.docs) {
+        if (!d || !ID.test(String(d.id || '')) || typeof d.data !== 'object') return new Response('bad doc', { status: 400 });
+        const row = { id: d.id, data: d.data, updated_at: new Date().toISOString() };
+        for (const c of cols) row[c] = d.data[c] != null ? String(d.data[c]) : null;
+        rows.push(row);
+      }
+      const r = await fetch(`${url}?on_conflict=id`, { method: 'POST', headers: { ...H, Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) });
+      if (!r.ok) return new Response(await r.text(), { status: 502 });
+      return json({ ok: true, n: rows.length });
     }
     if (!ID.test(String(b.id || ''))) return new Response('bad id', { status: 400 });
     const idq = `id=eq.${encodeURIComponent(b.id)}`;

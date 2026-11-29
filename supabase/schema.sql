@@ -10,6 +10,9 @@ create table if not exists research (id text primary key, ip_id text, data jsonb
 create table if not exists results  (id text primary key, ip_id text, project_id text, data jsonb not null, updated_at timestamptz not null default now());
 create table if not exists docs     (id text primary key, project_id text, data jsonb not null, updated_at timestamptz not null default now());
 
+create table if not exists config   (id text primary key, data jsonb not null, updated_at timestamptz not null default now());
+create table if not exists logs     (id text primary key, data jsonb not null, updated_at timestamptz not null default now());
+
 create index if not exists shows_ip on shows(ip_id);
 create index if not exists research_ip on research(ip_id);
 create index if not exists results_ip on results(ip_id);
@@ -22,3 +25,5 @@ alter table shows    enable row level security;
 alter table research enable row level security;
 alter table results  enable row level security;
 alter table docs     enable row level security;
+alter table config   enable row level security;
+alter table logs     enable row level security;
